@@ -1,0 +1,142 @@
+"""Unit and round-trip tests for the RE Engine localization backend (REMSG_Converter)."""
+from __future__ import annotations
+
+from pathlib import Path
+
+import pytest
+
+from tamilpatch.core.db import TranslationDB
+from tamilpatch.core.pipeline import UniversalPipeline
+from tamilpatch.dependencies.preflight import PreflightEngine
+from tamilpatch.engines.re_engine.adapter import REEngineAdapter
+from tamilpatch.engines.re_engine.codec import build_synthetic_msg, read_msg_bytes
+from tamilpatch.profiles.loader import load_profile
+
+
+def _create_re3_fixture_dir(root: Path) -> Path:
+    msg14 = build_synthetic_msg(
+        version=14,
+        attribute_headers=[
+            {"name": "Speaker", "valueType": 2},
+            {"name": "Priority", "valueType": 0},
+        ],
+        entries=[
+            {
+                "name": "sub_intro_001",
+                "sound_id": 1001,
+                "langs": {0: "逃げて、ジル！", 1: "Run, <COLOR FF0000>Jill</COLOR>!"},
+                "attributes": ["Carlos", 10],
+            },
+            {
+                "name": "sub_intro_002",
+                "sound_id": 1002,
+                "langs": {0: "ここは危険だ。", 1: "We can't stay in Raccoon City."},
+                "attributes": ["Jill", 20],
+            },
+        ],
+    )
+    msg20 = build_synthetic_msg(
+        version=20,
+        entries=[
+            {
+                "name": "ui_item_herb",
+                "sound_id": 0,
+                "langs": {1: "Green Herb\r\nRestores {0}% health."},
+            }
+        ],
+    )
+    sub_dir = root / "natives" / "STM" / "Message" / "Subtitle"
+    sub_dir.mkdir(parents=True, exist_ok=True)
+    (sub_dir / "intro.msg.14").write_bytes(msg14)
+    ui_dir = root / "natives" / "STM" / "Message" / "UI"
+    ui_dir.mkdir(parents=True, exist_ok=True)
+    (ui_dir / "items.msg.20").write_bytes(msg20)
+    return root
+
+
+def test_re_engine_detect_import_lossless_and_semantic_roundtrip(tmp_path: Path) -> None:
+    fixture_dir = _create_re3_fixture_dir(tmp_path / "re3_exports")
+    profile = load_profile("re3_remake")
+    preflight = PreflightEngine(app_dir=tmp_path / "app", config_dir=tmp_path / "cfg")
+    adapter = REEngineAdapter(profile)
+    pipeline = UniversalPipeline(adapter, preflight)
+
+    # Zero external build dependencies required (zero-model build path!)
+    assert adapter.required_dependencies("build_existing") == []
+
+    det = adapter.detect(fixture_dir)
+    assert det.ok
+    assert det.platform == "pc"
+
+    db_path = tmp_path / "re3.sqlite"
+    with TranslationDB(db_path, mode="tanglish", game_id="re3_remake", platform="pc", validation_profile=profile.validation) as db:
+        resources, stats = pipeline.prepare_catalog(fixture_dir, db)
+        assert stats["total"] == 3
+
+        rows = db.query_entries(limit=10)
+        by_label = {r["label"]: r for r in rows}
+        assert by_label["sub_intro_001"]["speaker"] == "Carlos"
+        assert by_label["sub_intro_001"]["category"] == "subtitle"
+        assert by_label["ui_item_herb"]["category"] == "item"
+
+        # Lossless no-edit build (include_unchanged=True) preserves exact bytes
+        noop_out = tmp_path / "build_noop"
+        noop_res = pipeline.build_patch(
+            db=db,
+            resources=resources,
+            output_dir=noop_out,
+            script_mode="tanglish",
+            options={"include_unchanged": True},
+        )
+        assert noop_res.verification.ok
+        orig_bytes = (fixture_dir / "natives/STM/Message/Subtitle/intro.msg.14").read_bytes()
+        out_bytes = (noop_out / "natives/STM/Message/Subtitle/intro.msg.14").read_bytes()
+        assert orig_bytes == out_bytes
+
+        # Translate two entries (preserving RE Engine tags) and leave one untouched
+        assert not db.set_manual_translation(
+            by_label["sub_intro_001"]["id"], "Odu, <COLOR FF0000>Jill</COLOR>!", approve=True
+        )
+        assert not db.set_manual_translation(
+            by_label["ui_item_herb"]["id"], "Green Herb\r\n{0}% health thirumba varum.", approve=True
+        )
+
+        # Build #1
+        out1 = tmp_path / "build_v1"
+        res1 = pipeline.build_patch(db=db, resources=resources, output_dir=out1, script_mode="tanglish")
+        assert res1.verification.ok
+        assert res1.artifact.applied_rows == 2
+        assert res1.artifact.rejected_rows == 0
+
+        # Verify Japanese language slot (0) and attributes were preserved untouched!
+        parsed14 = read_msg_bytes((out1 / "natives/STM/Message/Subtitle/intro.msg.14").read_bytes())
+        assert parsed14.entrys[0].langs[0] == "逃げて、ジル！"
+        assert parsed14.entrys[0].langs[1] == "Odu, <COLOR FF0000>Jill</COLOR>!"
+        assert parsed14.entrys[0].attributes == ["Carlos", 10]
+        assert parsed14.entrys[1].langs[1] == "We can't stay in Raccoon City."
+
+        # Repeated build into existing output folder must fail safely
+        with pytest.raises(FileExistsError):
+            pipeline.build_patch(db=db, resources=resources, output_dir=out1, script_mode="tanglish")
+
+        # Repeated build into a fresh output folder produces identical output SHA-256
+        out2 = tmp_path / "build_v2"
+        res2 = pipeline.build_patch(db=db, resources=resources, output_dir=out2, script_mode="tanglish")
+        assert res2.verification.ok
+        assert res2.artifact.output_files == res1.artifact.output_files
+
+
+@pytest.mark.parametrize("version", [12, 14, 17, 20, 22, 23])
+def test_re_engine_synthetic_codec_all_modern_versions(version: int) -> None:
+    raw = build_synthetic_msg(
+        version=version,
+        entries=[
+            {"name": "msg_test_01", "langs": {1: "Hello RE Engine"}},
+            {"name": "msg_test_02", "langs": {1: "Stay alert, {0}!"}},
+        ],
+    )
+    parsed = read_msg_bytes(raw)
+    assert parsed.version == version
+    assert len(parsed.entrys) == 2
+    assert parsed.entrys[0].langs[1] == "Hello RE Engine"
+    assert parsed.entrys[1].langs[1] == "Stay alert, {0}!"
