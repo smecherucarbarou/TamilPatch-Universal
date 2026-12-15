@@ -68,6 +68,7 @@ def main() -> int:
         "chardet",
         "--hidden-import",
         "tamilpatch.ui.app",
+        *(["--hidden-import", "zstandard"] if sys.version_info < (3, 14) else []),
         str(entry_script),
     ]
     print("Running PyInstaller:", " ".join(cmd))

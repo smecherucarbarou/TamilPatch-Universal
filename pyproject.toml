@@ -46,6 +46,7 @@ dependencies = [
     "freetype-py>=2.4.0",
     "uharfbuzz>=0.39.0",
     "numpy>=1.26.0",
+    "zstandard>=0.23.0; python_version < '3.14'",
 ]
 
 [project.optional-dependencies]
