@@ -2,6 +2,13 @@
 
 All notable changes to **TamilPatch Universal** will be documented in this file.
 
+## [1.0.1] - 2026-12-15
+
+### Fixed
+- Declared missing runtime dependency `"zstandard>=0.23.0; python_version < '3.14'"` in `pyproject.toml` so Python 3.11–3.13 installations work cleanly without global packages.
+- Bundled `zstandard` hidden import in `scripts/build_windows_release.py` when building portable executables on Python < 3.14.
+- Verified full GitHub Actions CI matrix (Windows + Ubuntu, Python 3.11/3.12/3.13) and Windows portable release workflow green.
+
 ## [1.0.0] - 2026-12-15
 
 ### Added
