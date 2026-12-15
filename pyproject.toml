@@ -1,0 +1,79 @@
+[build-system]
+requires = ["setuptools>=69.0", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "tamilpatch-universal"
+version = "1.0.0"
+description = "User-friendly, extensible multi-engine game localization platform for Tanglish, Native Tamil, and configurable languages."
+readme = "README.md"
+license = { file = "LICENSE" }
+requires-python = ">=3.11"
+authors = [
+    { name = "TamilPatch Universal Contributors" },
+]
+keywords = [
+    "localization",
+    "game-translation",
+    "tamil",
+    "tanglish",
+    "re-engine",
+    "rdr1",
+    "offline-ai",
+    "gemma",
+]
+classifiers = [
+    "Development Status :: 5 - Production/Stable",
+    "Environment :: Win32 (MS Windows)",
+    "Intended Audience :: End Users/Desktop",
+    "Intended Audience :: Developers",
+    "License :: OSI Approved :: MIT License",
+    "Operating System :: Microsoft :: Windows",
+    "Operating System :: OS Independent",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Programming Language :: Python :: 3.13",
+    "Programming Language :: Python :: 3.14",
+    "Topic :: Games/Entertainment",
+    "Topic :: Software Development :: Localization",
+]
+dependencies = [
+    "mmh3>=5.0.0",
+    "chardet>=5.2.0",
+    "pillow>=10.0.0",
+    "fonttools>=4.50.0",
+    "freetype-py>=2.4.0",
+    "uharfbuzz>=0.39.0",
+    "numpy>=1.26.0",
+]
+
+[project.optional-dependencies]
+dev = [
+    "pytest>=8.0.0",
+    "pyinstaller>=6.10.0",
+]
+
+[project.scripts]
+tamilpatch = "tamilpatch.cli:main"
+tamilpatch-gui = "tamilpatch.ui.app:main"
+
+[project.urls]
+Homepage = "https://github.com/smecherucarbarou/TamilPatch-Universal"
+Repository = "https://github.com/smecherucarbarou/TamilPatch-Universal"
+Issues = "https://github.com/smecherucarbarou/TamilPatch-Universal/issues"
+
+[tool.setuptools]
+package-dir = { "" = "src" }
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+"tamilpatch.profiles" = ["*.json"]
+"tamilpatch.engines.rage" = ["cs/*.cs"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-q"

@@ -1,0 +1,30 @@
+# Changelog
+
+All notable changes to **TamilPatch Universal** will be documented in this file.
+
+## [1.0.0] - 2026-12-15
+
+### Added
+- **Universal Core Architecture (`tamilpatch.core`)**:
+  - Typed `GameAdapter`, `GameProfile`, `CatalogEntry`, `PlatformCapabilities`, and `BuildArtifact` interfaces.
+  - SQLite Translation Memory v2 (`TranslationDB`) with WAL mode, deduplication cache, entry history, and non-destructive backward-compatible migration for legacy RDR1 databases.
+  - Configurable glossary engine, token/placeholder protection, subtitle readability checks, and CSV/JSON import/export.
+  - Windows extended-length path handling (`\\?\`), atomic file writes, backup/recovery, and structured JSONL diagnostics.
+- **Universal Dependency Preflight (`tamilpatch.dependencies`)**:
+  - Declarative `DependencySpec` tiers separating `build_existing`, `translate_new`, `native_font`, and `optional` dependencies.
+  - Immediate pre-build checks with SHA-256 verification, persistent user-selected paths (`Locate File...`), official acquisition links, and consent-gated downloads.
+  - Permanent fix for the late `MagicRDR_v1.3.10.zip` failure and strict zero-model guarantee when building from existing translations.
+- **Offline AI Translation (`tamilpatch.translation`)**:
+  - Configurable local GGUF model manager (Gemma 4 E4B default, Qwen3.5, Qwen3, Agaram, Tamil-LM) with `llama.cpp` CUDA/CPU auto-detection and fallback.
+  - Explicit user consent dialog showing download size, disk space, and license before downloading models.
+  - Resumable batch translation jobs with pause/resume, context-aware dialogue prompting, and ETA reporting.
+- **RAGE Engine — RDR1 PS5 Adapter (`tamilpatch.engines.rage`)**:
+  - Preserves verified `PPSA30528 v01.002.000` support, Tanglish & Native Tamil workflows, stock font layout checks, and byte-identical 40,508-entry regression parity.
+- **RE Engine Backend (`tamilpatch.engines.re_engine`)**:
+  - First reusable non-RAGE localization backend integrating MIT-licensed `REMSG_Converter` (`4289554cd0`).
+  - Supports `.msg.12` through `.msg.23` with GUID/hash/attribute preservation, RE Engine tag validation, lossless no-edit round-trip, and semantic verification.
+  - Declarative `re3_remake` profile (Resident Evil 3 Remake) with clean PC loose-file export (`natives/STM/...`).
+- **Modern Desktop GUI (`tamilpatch.ui`)**:
+  - Guided 6-step wizard with Game Cards, accurate platform badges, Light & Dark themes, high-DPI support, Dependency Preflight modal, Model Consent modal, Advanced Translation Editor, Coverage Dashboard, and one-click Diagnostics.
+- **Packaging & CI**:
+  - `pyproject.toml`, dependency lockfile, Windows one-click launcher, portable Windows release ZIP builder with SHA-256 checksums, and GitHub Actions CI/Release workflows.

@@ -1,0 +1,65 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+*.egg-info/
+.eggs/
+build/
+dist/
+*.spec
+*.spec.bak
+
+# Virtual environments
+.venv/
+venv/
+env/
+
+# Testing & caches
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Local runtime, logs, models, user data
+runtime/
+logs/
+*.log
+*.jsonl
+*.sqlite
+*.sqlite-wal
+*.sqlite-shm
+*.gguf
+models/
+downloads/
+tools/
+output/
+staging/
+scratch/
+
+# Commercial game resources, dumps, keys (NEVER commit)
+*.rpf
+*.pkips5
+*.pkdps5
+*.pak
+*.utoc
+*.ucas
+*.psarc
+*.toc
+*.bin
+*.key
+*.aes
+samples/
+exports/
+game/
+dumps/
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+desktop.ini
+.vscode/
+.idea/
+*.swp
+*.swo
