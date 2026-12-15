@@ -1,0 +1,105 @@
+{
+  "game_id": "rdr1_ps5_ppsa30528",
+  "title": "Red Dead Redemption (PS5)",
+  "engine": "rage",
+  "status": "verified",
+  "version_hint": "PPSA30528 v01.002.000",
+  "summary": "Verified PS5 Tanglish and Native Tamil localization for Red Dead Redemption (PPSA30528 v01.002.000) with stock font support and verified RPF6 archive rebuild.",
+  "supported_scripts": ["tanglish", "native_tamil"],
+  "platforms": {
+    "ps5": {
+      "status": "verified",
+      "archive_write_supported": true,
+      "loose_file_override_supported": false,
+      "font_injection_supported": true,
+      "notes": "Verified on PPSA30528 v01.002.000 (40,508 entries integrated, zero capacity overflow)."
+    },
+    "pc": {
+      "status": "theoretical",
+      "archive_write_supported": false,
+      "loose_file_override_supported": false,
+      "font_injection_supported": false,
+      "notes": "PC port uses RPF6 but has not been independently verified in TamilPatch Universal."
+    },
+    "ps4": {
+      "status": "theoretical",
+      "archive_write_supported": false,
+      "loose_file_override_supported": false,
+      "font_injection_supported": false,
+      "notes": "Not independently verified."
+    }
+  },
+  "format_config": {
+    "title_id": "PPSA30528",
+    "version": "01.002.000",
+    "rpf_pins": {
+      "strings_ps5.rpf": "63b99641c72efffc0fb2eef2aa10b2fc405549775a6f9fab84cc373a33439116",
+      "flash.rpf": "57b9556c2e21f0dd8ac759eed87a67350c06424f7f7172924f2f5cebb596a6db"
+    }
+  },
+  "validation": {
+    "token_regex": "<[^<>\\r\\n]+>|~[A-Za-z0-9_]+~|\\{[^{}\\r\\n]+\\}|[$€£]?%(?:\\d+\\$)?[-+#0 ]*\\d*(?:\\.\\d+)?[diuoxXfFeEgGcs%]|\\\\(?:[nrt\\\\]|x[0-9a-fA-F]{2}|u[0-9a-fA-F]{4})|\\r\\n|[\\x01-\\x1f]",
+    "allowed_charset": "latin1_extended",
+    "max_subtitle_lines": 2,
+    "max_subtitle_chars_per_line": 48,
+    "max_subtitle_px": 1068,
+    "preserve_newlines": true
+  },
+  "categories": [
+    "subtitle",
+    "mission-dialogue",
+    "horseback-dialogue",
+    "ambient-dialogue",
+    "dialogue-candidate",
+    "tutorial",
+    "objective",
+    "main-menu",
+    "pause-menu",
+    "hud",
+    "ui-label",
+    "ui-candidate",
+    "map",
+    "inventory",
+    "review",
+    "internal"
+  ],
+  "glossary": {
+    "names": {
+      "John Marston": "John Marston",
+      "Marston": "Marston",
+      "Abigail": "Abigail",
+      "Jack": "Jack",
+      "Bonnie MacFarlane": "Bonnie MacFarlane",
+      "Bonnie": "Bonnie",
+      "Bill Williamson": "Bill Williamson",
+      "Dutch van der Linde": "Dutch van der Linde",
+      "Dutch": "Dutch",
+      "Edgar Ross": "Edgar Ross",
+      "Javier Escuella": "Javier Escuella",
+      "Marshal Johnson": "Marshal Johnson",
+      "Nigel West Dickens": "Nigel West Dickens",
+      "Landon Ricketts": "Landon Ricketts",
+      "Abraham Reyes": "Abraham Reyes",
+      "Seth": "Seth",
+      "Irish": "Irish"
+    },
+    "places": {
+      "New Austin": "New Austin",
+      "Armadillo": "Armadillo",
+      "Blackwater": "Blackwater",
+      "MacFarlane's Ranch": "MacFarlane's Ranch",
+      "Fort Mercer": "Fort Mercer",
+      "Thieves' Landing": "Thieves' Landing",
+      "Beecher's Hope": "Beecher's Hope",
+      "Chuparosa": "Chuparosa",
+      "Escalera": "Escalera",
+      "Nuevo Paraiso": "Nuevo Paraiso",
+      "West Elizabeth": "West Elizabeth"
+    },
+    "terms": {
+      "Dead Eye": "Dead Eye",
+      "Undead Nightmare": "Undead Nightmare",
+      "Red Dead Redemption": "Red Dead Redemption"
+    }
+  }
+}
