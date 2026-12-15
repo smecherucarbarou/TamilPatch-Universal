@@ -1,0 +1,77 @@
+{
+  "game_id": "re3_remake",
+  "title": "Resident Evil 3 Remake",
+  "engine": "re_engine",
+  "status": "verified",
+  "version_hint": "RE Engine .msg.14 / .msg.20",
+  "summary": "RE Engine localization backend powered by MIT-licensed REMSG_Converter. Supports .msg.14 and .msg.20 catalogs with lossless round-trip verification and PC loose-file export (natives/STM/...).",
+  "supported_scripts": ["tanglish"],
+  "platforms": {
+    "pc": {
+      "status": "verified",
+      "archive_write_supported": false,
+      "loose_file_override_supported": true,
+      "font_injection_supported": false,
+      "notes": "Verified .msg.14/.msg.20 import, validation, lossless round-trip, and natives/STM loose-file patch export."
+    },
+    "ps5": {
+      "status": "theoretical",
+      "archive_write_supported": false,
+      "loose_file_override_supported": false,
+      "font_injection_supported": false,
+      "notes": "Uses identical little-endian .msg binary schema; console archive deployment requires an authorized PS5 workflow."
+    },
+    "ps4": {
+      "status": "theoretical",
+      "archive_write_supported": false,
+      "loose_file_override_supported": false,
+      "font_injection_supported": false,
+      "notes": "Same .msg binary schema; console deployment not independently verified."
+    }
+  },
+  "format_config": {
+    "msg_versions": [14, 20],
+    "source_lang_index": 1,
+    "target_lang_index": 1,
+    "file_globs": ["**/*.msg.14", "**/*.msg.20"],
+    "pc_output_prefix": "natives/STM"
+  },
+  "validation": {
+    "token_regex": "<[^<>\\r\\n]+>|\\{[^{}\\r\\n]+\\}|%(?:\\d+\\$)?[-+#0 ]*\\d*(?:\\.\\d+)?[diuoxXfFeEgGcs%]|\\\\[nrt]|\\r\\n",
+    "allowed_charset": "latin1_extended",
+    "max_subtitle_lines": 2,
+    "max_subtitle_chars_per_line": 50,
+    "preserve_newlines": true
+  },
+  "categories": ["subtitle", "dialogue", "ui", "menu", "item", "file", "tutorial", "general"],
+  "glossary": {
+    "names": {
+      "Jill Valentine": "Jill Valentine",
+      "Jill": "Jill",
+      "Carlos Oliveira": "Carlos Oliveira",
+      "Carlos": "Carlos",
+      "Nemesis": "Nemesis",
+      "Nicholai Ginovaef": "Nicholai Ginovaef",
+      "Mikhail Victor": "Mikhail Victor",
+      "Tyrell Patrick": "Tyrell Patrick",
+      "Brad Vickers": "Brad Vickers",
+      "Nathaniel Bard": "Nathaniel Bard"
+    },
+    "places": {
+      "Raccoon City": "Raccoon City",
+      "R.P.D.": "R.P.D.",
+      "NEST 2": "NEST 2",
+      "Spencer Memorial Hospital": "Spencer Memorial Hospital",
+      "Umbrella": "Umbrella",
+      "U.B.C.S.": "U.B.C.S.",
+      "S.T.A.R.S.": "S.T.A.R.S."
+    },
+    "terms": {
+      "T-Virus": "T-Virus",
+      "B.O.W.": "B.O.W.",
+      "Green Herb": "Green Herb",
+      "Red Herb": "Red Herb",
+      "First Aid Spray": "First Aid Spray"
+    }
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "game_id": "re_village",
+  "title": "Resident Evil Village",
+  "engine": "re_engine",
+  "status": "planned",
+  "version_hint": "RE Engine .msg.17 (Planned)",
+  "summary": "Planned declarative RE Engine profile (.msg.17). Not yet individually tested on retail resources.",
+  "supported_scripts": ["tanglish"],
+  "platforms": {
+    "pc": { "status": "planned", "notes": "Awaiting individual verification on authorized .msg.17 resources." },
+    "ps5": { "status": "theoretical", "notes": "Console packaging unverified." },
+    "ps4": { "status": "theoretical", "notes": "Console packaging unverified." }
+  },
+  "format_config": {
+    "msg_versions": [17],
+    "source_lang_index": 1,
+    "target_lang_index": 1,
+    "file_globs": ["**/*.msg.17"],
+    "pc_output_prefix": "natives/STM"
+  }
+}

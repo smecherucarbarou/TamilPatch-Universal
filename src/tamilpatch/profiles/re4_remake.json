@@ -1,0 +1,21 @@
+{
+  "game_id": "re4_remake",
+  "title": "Resident Evil 4 Remake",
+  "engine": "re_engine",
+  "status": "planned",
+  "version_hint": "RE Engine .msg.22 (Planned)",
+  "summary": "Planned declarative RE Engine profile (.msg.22). Not yet individually tested on retail resources.",
+  "supported_scripts": ["tanglish"],
+  "platforms": {
+    "pc": { "status": "planned", "notes": "Awaiting individual verification on authorized .msg.22 resources." },
+    "ps5": { "status": "theoretical", "notes": "Console packaging unverified." },
+    "ps4": { "status": "theoretical", "notes": "Console packaging unverified." }
+  },
+  "format_config": {
+    "msg_versions": [22],
+    "source_lang_index": 1,
+    "target_lang_index": 1,
+    "file_globs": ["**/*.msg.22"],
+    "pc_output_prefix": "natives/STM"
+  }
+}

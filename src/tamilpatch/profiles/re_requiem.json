@@ -1,0 +1,21 @@
+{
+  "game_id": "re_requiem",
+  "title": "Resident Evil Requiem",
+  "engine": "re_engine",
+  "status": "planned",
+  "version_hint": "RE Engine .msg.23+ (Planned)",
+  "summary": "Planned RE Engine profile. Retail .msg version and header schema require individual verification.",
+  "supported_scripts": ["tanglish"],
+  "platforms": {
+    "pc": { "status": "planned", "notes": "Awaiting retail .msg version verification." },
+    "ps5": { "status": "theoretical", "notes": "Console packaging unverified." },
+    "ps4": { "status": "unsupported", "notes": "Not released on PS4." }
+  },
+  "format_config": {
+    "msg_versions": [23],
+    "source_lang_index": 1,
+    "target_lang_index": 1,
+    "file_globs": ["**/*.msg.23"],
+    "pc_output_prefix": "natives/STM"
+  }
+}
