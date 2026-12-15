@@ -33,10 +33,10 @@ def test_gui_wizard_smoke_navigation_and_theme_toggle(tmp_path: Path) -> None:
         app.toggle_theme()
         assert app.palette.name == "light"
 
-        # Switch verified profile to Resident Evil 3 Remake
+        # Switch verified profile to Resident Evil 3 Remake (PS5 prioritized, PC also verified)
         re3 = next(p for p in app.profiles if p.game_id == "re3_remake")
         app._select_profile(re3)
         assert app.selected_profile.game_id == "re3_remake"
-        assert app.selected_platform == "pc"
+        assert app.selected_platform == "ps5"
     finally:
         root.destroy()

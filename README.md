@@ -29,7 +29,7 @@ TamilPatch Universal **never** claims platform support without independent verif
 | Game | Engine | PC | PS4 | PS5 | Notes |
 |---|---|---|---|---|---|
 | **Red Dead Redemption** (`PPSA30528 v01.002.000`) | RAGE (RPF6) | Theoretical | Theoretical | **Verified** | Tanglish & Native Tamil; 40,508 entries integrated with 0 capacity overflow; requires user-supplied `MagicRDR_v1.3.10.zip`. |
-| **Resident Evil 3 Remake** | RE Engine (`.msg.14` / `.msg.20`) | **Verified** | Theoretical | Theoretical | Pure-Python MIT `REMSG_Converter` backend; lossless & semantic round-trip verified; outputs clean `natives/STM/...` PC loose files. |
+| **Resident Evil 3 Remake** | RE Engine (`.msg.14` / `.msg.17` / `.msg.20` / `0x04030111`) | **Verified** | Theoretical | **Verified** | Pure-Python MIT `REMSG_Converter` + clean-room KPKA v4 additive patch `.pak`; verified in-game on PS5 (`PPSA03952 v01.000.004`) and PC loose-file workflows. |
 | **Resident Evil 2 Remake** | RE Engine (`.msg.12` / `.msg.20`) | Planned | Theoretical | Theoretical | Declarative profile stub — awaiting individual retail resource verification. |
 | **Resident Evil 4 Remake** | RE Engine (`.msg.22`) | Planned | Theoretical | Theoretical | Declarative profile stub — awaiting individual retail resource verification. |
 | **Resident Evil Village** | RE Engine (`.msg.17`) | Planned | Theoretical | Theoretical | Declarative profile stub — awaiting individual retail resource verification. |

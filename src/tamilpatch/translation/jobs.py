@@ -113,8 +113,8 @@ def run_batch(
     prompt = f"{style.system_prompt}\nStyle: {style.style_instruction}"
 
     try:
-        estimates = sum(max(52, len(r["source"]) // 2 + 32) for r in rows)
-        values = engine.generate(prompt, items, min(1600, estimates))
+        estimates = sum(max(64, int(len(r["source"]) * 0.75) + 48) for r in rows)
+        values = engine.generate(prompt, items, min(2048, estimates))
     except (ValueError, KeyError) as exc:
         if len(rows) == 1:
             return [("", [f"Invalid model response: {exc}"])]
@@ -238,14 +238,25 @@ def translate_database(
 
     done = hits = new = failures = 0
     started = time.perf_counter()
+    max_batch_chars = 1200
     try:
         with engine.open():
-            for pos in range(0, len(rows), batch_size):
+            pos = 0
+            while pos < len(rows):
                 while pause.is_set() and not cancel.wait(0.15):
                     pass
                 if cancel.is_set():
                     break
-                group = rows[pos : pos + batch_size]
+                # Dynamic char-budget batching so short UI/subtitles batch fast while long files never overflow
+                group: list[dict[str, Any]] = []
+                chars = 0
+                while pos < len(rows) and len(group) < batch_size:
+                    row_len = len(rows[pos]["source"])
+                    if group and chars + row_len > max_batch_chars:
+                        break
+                    group.append(rows[pos])
+                    chars += row_len
+                    pos += 1
                 missing: dict[str, list[dict[str, Any]]] = defaultdict(list)
                 updates: list[tuple[str, str, str, str, str]] = []
                 cached: list[tuple[str, str, str, str]] = []

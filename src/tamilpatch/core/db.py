@@ -231,9 +231,11 @@ class TranslationDB:
             for r in records:
                 category = r.get("category", "general")
                 source = r["source"]
-                ok, _ = is_translatable(source, category)
-                if self.mode == "tanglish":
-                    ok = category != "internal" and bool(source.strip())
+                rx = None
+                if self.validation_profile is not None:
+                    from tamilpatch.core.glossary import compile_token_regex
+                    rx = compile_token_regex(self.validation_profile.token_regex)
+                ok, _ = is_translatable(source, category, token_re=rx)
                 init_status = "untranslated" if ok else "skipped"
                 if not ok:
                     skipped_non_trans += 1

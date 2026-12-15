@@ -112,6 +112,7 @@ VERSION_2_LANG_COUNT: Final[dict[int, int]] = {
     0x0100_010C: 33,
     0x0300_010E: 33,
     0x0400_010F: 33,
+    0x0403_0111: 33,
     17: 32,
     20: 33,
     0x2022_0626: 33,  # before MHR 13.0.0, 0x20220626 has 32 lang count

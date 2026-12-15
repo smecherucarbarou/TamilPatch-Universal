@@ -3,23 +3,23 @@
   "title": "Resident Evil 3 Remake",
   "engine": "re_engine",
   "status": "verified",
-  "version_hint": "RE Engine .msg.14 / .msg.20",
-  "summary": "RE Engine localization backend powered by MIT-licensed REMSG_Converter. Supports .msg.14 and .msg.20 catalogs with lossless round-trip verification and PC loose-file export (natives/STM/...).",
+  "version_hint": "RE Engine .msg.14 / .msg.17 / .msg.20 / 0x04030111 (KPKA v4)",
+  "summary": "RE Engine localization backend powered by MIT-licensed REMSG_Converter and pure-Python KPKA v4 additive patch .pak support. Verified on PS5 (PPSA03952 v01.000.004) and PC loose-file workflows.",
   "supported_scripts": ["tanglish"],
   "platforms": {
     "pc": {
       "status": "verified",
-      "archive_write_supported": false,
+      "archive_write_supported": true,
       "loose_file_override_supported": true,
       "font_injection_supported": false,
-      "notes": "Verified .msg.14/.msg.20 import, validation, lossless round-trip, and natives/STM loose-file patch export."
+      "notes": "Verified .msg import, validation, lossless round-trip, natives/STM loose-file export, and KPKA v4 additive patch .pak."
     },
     "ps5": {
-      "status": "theoretical",
-      "archive_write_supported": false,
+      "status": "verified",
+      "archive_write_supported": true,
       "loose_file_override_supported": false,
       "font_injection_supported": false,
-      "notes": "Uses identical little-endian .msg binary schema; console archive deployment requires an authorized PS5 workflow."
+      "notes": "Verified in-game on PPSA03952 v01.000.004 via non-destructive additive KPKA v4 patch .pak (re_chunk_000.pak.patch_012.pak)."
     },
     "ps4": {
       "status": "theoretical",
@@ -30,18 +30,18 @@
     }
   },
   "format_config": {
-    "msg_versions": [14, 20],
+    "msg_versions": [14, 17, 20, 67305745],
     "source_lang_index": 1,
     "target_lang_index": 1,
-    "file_globs": ["**/*.msg.14", "**/*.msg.20"],
+    "file_globs": ["**/*.msg.14", "**/*.msg.17", "**/*.msg.20"],
     "pc_output_prefix": "natives/STM"
   },
   "validation": {
-    "token_regex": "<[^<>\\r\\n]+>|\\{[^{}\\r\\n]+\\}|%(?:\\d+\\$)?[-+#0 ]*\\d*(?:\\.\\d+)?[diuoxXfFeEgGcs%]|\\\\[nrt]|\\r\\n",
+    "token_regex": "<[^<>\\r\\n]+>|\\{[^{}\\r\\n]+\\}|%(?:\\d+\\$)?[-+#0 ]*\\d*(?:\\.\\d+)?[diuoxXfFeEgGcs%]|\\\\[nrt]",
     "allowed_charset": "latin1_extended",
     "max_subtitle_lines": 2,
     "max_subtitle_chars_per_line": 50,
-    "preserve_newlines": true
+    "preserve_newlines": false
   },
   "categories": ["subtitle", "dialogue", "ui", "menu", "item", "file", "tutorial", "general"],
   "glossary": {

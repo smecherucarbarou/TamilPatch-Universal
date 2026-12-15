@@ -463,7 +463,7 @@ class TamilPatchUniversalApp:
             self._path_row(f_card, "Stock RDR1 PS5 Game Folder (contains game/strings_ps5.rpf):", self.game_dir_var)
             self._path_row(f_card, "Authorized Exported Strings Folder (samples/strings):", self.resources_dir_var)
         else:
-            self._path_row(f_card, "Authorized RE Engine .msg Folder (e.g. natives/STM/...):", self.resources_dir_var)
+            self._path_row(f_card, "RE Engine Game Folder (re_chunk_000.pak) or Loose .msg Folder:", self.resources_dir_var)
 
         self.prep_status_lbl = tk.Label(f_card, text="", font=("Segoe UI", 9, "bold"), bg=p.bg_card, fg=p.info_fg)
         self.prep_status_lbl.pack(anchor="w", pady=(8, 8))

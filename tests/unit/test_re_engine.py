@@ -126,17 +126,81 @@ def test_re_engine_detect_import_lossless_and_semantic_roundtrip(tmp_path: Path)
         assert res2.artifact.output_files == res1.artifact.output_files
 
 
-@pytest.mark.parametrize("version", [12, 14, 17, 20, 22, 23])
+@pytest.mark.parametrize("version", [12, 14, 17, 20, 22, 23, 0x04030111])
 def test_re_engine_synthetic_codec_all_modern_versions(version: int) -> None:
     raw = build_synthetic_msg(
         version=version,
         entries=[
             {"name": "msg_test_01", "langs": {1: "Hello RE Engine"}},
-            {"name": "msg_test_02", "langs": {1: "Stay alert, {0}!"}},
+            {"name": "msg_test_02", "langs": {1: "Stay alert, <COLOR FF0000>{0}</COLOR>!"}},
         ],
     )
     parsed = read_msg_bytes(raw)
     assert parsed.version == version
     assert len(parsed.entrys) == 2
     assert parsed.entrys[0].langs[1] == "Hello RE Engine"
-    assert parsed.entrys[1].langs[1] == "Stay alert, {0}!"
+    assert parsed.entrys[1].langs[1] == "Stay alert, <COLOR FF0000>{0}</COLOR>!"
+
+
+def test_re_engine_kpka_v4_pak_discovery_and_additive_patch_build(tmp_path: Path) -> None:
+    from tamilpatch.engines.re_engine.pak import read_pak_toc, write_kpka_v4_patch_pak
+
+    game_dir = tmp_path / "re3_game"
+    game_dir.mkdir()
+    (game_dir / "eboot.bin").write_bytes(b"synthetic-marker")
+
+    msg_v17 = build_synthetic_msg(
+        version=17,
+        entries=[
+            {"name": "Mes_Sys_001", "langs": {0: "はい", 1: "Yes"}},
+            {"name": "Mes_Sys_002", "langs": {0: "いいえ", 1: "No"}},
+        ],
+    )
+    msg_nextgen = build_synthetic_msg(
+        version=0x04030111,
+        entries=[
+            {"name": "Mes_Boot_001", "langs": {0: "確認中", 1: "Checking add-ons.\r\nDo not turn off the console."}},
+            {"name": "Mes_Tut_001", "langs": {0: "ヒント", 1: "Press <ICON DECIDE> to <COL FILE_EMP>confirm</COLOR>."}},
+        ],
+    )
+
+    # Create synthetic base pak + patch_001.pak
+    write_kpka_v4_patch_pak(game_dir / "re_chunk_000.pak", [(0x11111111, 0xAAAAAAAA, msg_v17)])
+    write_kpka_v4_patch_pak(game_dir / "re_chunk_000.pak.patch_001.pak", [(0x22222222, 0x55555555, msg_nextgen)])
+
+    profile = load_profile("re3_remake")
+    preflight = PreflightEngine(app_dir=tmp_path / "app", config_dir=tmp_path / "cfg")
+    adapter = REEngineAdapter(profile)
+    pipeline = UniversalPipeline(adapter, preflight)
+
+    det = adapter.detect(game_dir)
+    assert det.ok
+    assert det.platform == "ps5"
+
+    db_path = tmp_path / "re3_pak.sqlite"
+    with TranslationDB(db_path, mode="tanglish", game_id="re3_remake", platform="ps5", validation_profile=profile.validation) as db:
+        resources, stats = pipeline.prepare_catalog(game_dir, db)
+        assert stats["total"] == 4
+
+        rows = {r["label"]: r for r in db.query_entries(limit=20)}
+        assert not db.set_manual_translation(rows["Mes_Sys_001"]["id"], "Aama", approve=True)
+        assert not db.set_manual_translation(
+            rows["Mes_Boot_001"]["id"],
+            "Add-ons check panrom.\r\nConsole-a off pannadheenga.",
+            approve=True,
+        )
+        assert not db.set_manual_translation(
+            rows["Mes_Tut_001"]["id"],
+            "<ICON DECIDE> press panni <COL FILE_EMP>confirm</COLOR> pannunga.",
+            approve=True,
+        )
+
+        out_dir = tmp_path / "pak_build"
+        res = pipeline.build_patch(db=db, resources=resources, output_dir=out_dir, script_mode="tanglish")
+        assert res.verification.ok
+        assert res.artifact.applied_rows == 3
+        assert "re_chunk_000.pak.patch_002.pak" in res.artifact.output_files
+
+        # Verify TOC is sorted by (hash_upper, hash_lower) for RE Engine binary search
+        _, toc = read_pak_toc(out_dir / "re_chunk_000.pak.patch_002.pak")
+        assert [(e.hash_upper, e.hash_lower) for e in toc] == [(0x55555555, 0x22222222), (0xAAAAAAAA, 0x11111111)]
