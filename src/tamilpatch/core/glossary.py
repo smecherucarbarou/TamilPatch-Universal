@@ -71,10 +71,12 @@ def is_translatable(
     token_re: re.Pattern[str] | None = None,
 ) -> tuple[bool, str]:
     """Determine whether a catalog entry should be translated or skipped."""
-    if category == "internal":
-        return False, "internal_category"
+    if category in ("internal", "credits"):
+        return False, f"{category}_category"
     if not text or not text.strip():
         return False, "empty"
+    if "#Rejected#" in text:
+        return False, "rejected_placeholder"
     rx = token_re or DEFAULT_TOKEN_RE
     stripped = rx.sub("", text).strip()
     if not stripped:

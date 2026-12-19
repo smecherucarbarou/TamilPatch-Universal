@@ -59,7 +59,10 @@ def validate_translation(
             stripped = rx.sub("", translation)
             if profile is None or not profile.preserve_newlines:
                 stripped = stripped.replace("\n", "").replace("\r", "")
-            unsupported = sorted(set(stripped) - allowed)
+            # Preserve symbols that already exist verbatim in the source string (e.g. game-native α/β/γ, →/←/↑/↓, ・)
+            # while still rejecting any hallucinated foreign characters not in source.
+            source_native = set(rx.sub("", source))
+            unsupported = sorted(set(stripped) - allowed - source_native)
             if unsupported:
                 codes = ", ".join(f"U+{ord(c):04X}" for c in unsupported[:12])
                 errors.append(f"Unsupported stock-font characters: {codes}")

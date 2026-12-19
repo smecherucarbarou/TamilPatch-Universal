@@ -49,23 +49,49 @@ from tamilpatch.engines.re_engine.pak import (
 )
 
 
-def _infer_category(rel_path: str, entry_name: str) -> str:
+def _infer_category(rel_path: str, entry_name: str, source_text: str = "") -> str:
+    lbl = entry_name.lower()
+    src = source_text or ""
     combined = f"{rel_path}/{entry_name}".lower()
-    if any(k in combined for k in ("subtitle", "sub_", "caption", "cutscene", "mes_sub", "ev_")):
+
+    if "staffroll" in lbl or "exstaffroll" in lbl or "copyright" in lbl:
+        return "credits"
+    if "#rejected#" in src.lower():
+        return "internal"
+    if lbl.startswith(("mes_sys_", "sys_option", "mes_reward_", "mes_bouns_", "mes_bonus_", "mes_shop_")):
+        if "subtitlesize" in lbl or "option" in lbl or "menu" in lbl or "common" in lbl:
+            return "menu"
+        if "item" in lbl or "weapon" in lbl:
+            return "item"
+        return "menu"
+    if lbl.startswith("sys_inventory_") or lbl.startswith("item_sm"):
+        return "item"
+    if lbl.startswith("mes_file_"):
+        return "file"
+    if lbl.startswith(("tips_", "tut_")) or any(k in lbl for k in ("tutorial", "mes_tut", "mes_help")):
+        return "tutorial"
+    if lbl.startswith("map_"):
+        return "map"
+    if lbl.startswith(("common_date_", "common_ui_")):
+        return "ui"
+    if any(k in lbl for k in ("objective", "mission", "mes_obj", "purpose")):
+        return "objective"
+    # Real RE3 chapter subtitles & voiced gameplay dialogue (c00_..c05_)
+    if len(lbl) >= 4 and lbl[0] == "c" and lbl[1:3].isdigit() and lbl[3] == "_":
+        if "<TIME" in src or "_mv_" in lbl or "_ev" in lbl:
+            return "subtitle"
+        return "dialogue"
+    if any(k in combined for k in ("subtitle", "sub_", "caption", "cutscene", "mes_sub")):
         return "subtitle"
     if any(k in combined for k in ("dialogue", "dialog", "radio", "talk", "voice", "chatter", "mes_vo", "mes_talk")):
         return "dialogue"
-    if any(k in combined for k in ("tutorial", "tut_", "hint", "tip_", "mes_tut", "mes_help")):
-        return "tutorial"
-    if any(k in combined for k in ("objective", "mission", "mes_obj", "purpose")):
-        return "objective"
-    if any(k in combined for k in ("item", "weapon", "ammo", "herb", "inventory", "keyitem", "mes_item")):
+    if any(k in combined for k in ("item", "weapon", "ammo", "herb", "inventory", "keyitem")):
         return "item"
-    if any(k in combined for k in ("file", "document", "memo", "note", "diary", "letter", "mes_file")):
+    if any(k in combined for k in ("file", "document", "memo", "note", "diary", "letter")):
         return "file"
-    if any(k in combined for k in ("menu", "title", "option", "pause", "settings", "mes_sys", "sys_")):
+    if any(k in combined for k in ("menu", "title", "option", "pause", "settings")):
         return "menu"
-    if any(k in combined for k in ("ui", "hud", "prompt", "button", "gui", "sys", "mes_ui", "mes_gui")):
+    if any(k in combined for k in ("ui", "hud", "prompt", "button", "gui")):
         return "ui"
     return "general"
 
@@ -302,44 +328,61 @@ class REEngineAdapter(GameAdapter):
 
     def import_catalog(self, resources: ResourceManifest) -> list[CatalogEntry]:
         src_lang_id = self._source_lang_id()
-        entries: list[CatalogEntry] = []
-        seen_ids: set[str] = set()
+        candidates_by_guid: dict[str, list[tuple[int, CatalogEntry]]] = defaultdict(list)
 
         for resource_id in sorted(resources.signatures):
             blob = self._read_resource_bytes(resources, resource_id)
             msg = read_msg_bytes(blob)
             lang_slot = find_lang_slot(msg, src_lang_id)
 
+            seen_in_res: set[str] = set()
             for idx, entry in enumerate(msg.entrys):
                 guid_str = str(entry.guid)
                 eid = f"{resource_id}::{guid_str}"
-                if eid in seen_ids:
+                if eid in seen_in_res:
                     eid = f"{resource_id}::{guid_str}#{idx}"
-                seen_ids.add(eid)
+                seen_in_res.add(eid)
 
                 source_text = entry.langs[lang_slot]
                 speaker = _extract_speaker(entry, msg.attributeHeaders)
-                category = _infer_category(resource_id, entry.name)
-                entries.append(
-                    CatalogEntry(
-                        id=eid,
-                        source=source_text,
-                        category=category,
-                        resource_path=resource_id,
-                        key=guid_str,
-                        table_name=Path(resource_id).name,
-                        label=entry.name,
-                        pack="base",
-                        speaker=speaker,
-                        encoding="utf-16-le",
-                        metadata={
-                            "msg_version": msg.version,
-                            "entry_index": idx,
-                            "sound_id": entry.soundId,
-                            "name": entry.name,
-                        },
-                    )
+                category = _infer_category(resource_id, entry.name, source_text)
+                ce = CatalogEntry(
+                    id=eid,
+                    source=source_text,
+                    category=category,
+                    resource_path=resource_id,
+                    key=guid_str,
+                    table_name=Path(resource_id).name,
+                    label=entry.name,
+                    pack="base",
+                    speaker=speaker,
+                    encoding="utf-16-le",
+                    metadata={
+                        "msg_version": msg.version,
+                        "entry_index": idx,
+                        "sound_id": entry.soundId,
+                        "name": entry.name,
+                    },
                 )
+                # Deduplicate across superseded .msg versions (keep highest version per GUID)
+                candidates_by_guid[guid_str].append((msg.version, ce))
+
+        entries: list[CatalogEntry] = []
+        guid_mirrors: dict[str, list[str]] = {}
+        superseded_count = 0
+        for guid_str, items in candidates_by_guid.items():
+            # Highest msg_version wins (e.g. 0x04030111 PS5 update > v17 base)
+            items.sort(key=lambda pair: (pair[0], pair[1].resource_path), reverse=True)
+            canonical = items[0][1]
+            if len(items) > 1:
+                mirrors = [ce.id for _, ce in items[1:]]
+                guid_mirrors[canonical.id] = mirrors
+                superseded_count += len(mirrors)
+            entries.append(canonical)
+
+        resources.metadata["guid_mirrors"] = guid_mirrors
+        resources.metadata["superseded_entries_deduplicated"] = superseded_count
+        entries.sort(key=lambda ce: ce.id)
         return entries
 
     def validate_entry(
@@ -381,15 +424,25 @@ class REEngineAdapter(GameAdapter):
         notify("prepare", "Validating RE Engine translations...", 10.0)
         by_resource: dict[str, dict[str, TranslatedEntry]] = defaultdict(dict)
         rejected: list[dict[str, Any]] = []
+        unchanged_ready_rows = 0
+        guid_mirrors: dict[str, list[str]] = resources.metadata.get("guid_mirrors", {})
         for te in entries:
             e = te.entry
-            if not te.translation or te.translation == e.source:
+            if not te.translation:
+                continue
+            if te.translation == e.source:
+                unchanged_ready_rows += 1
                 continue
             errs = self.validate_entry(e, te.translation, script_mode=script_mode)
             if errs:
                 rejected.append({"id": e.id, "reason": errs})
                 continue
             by_resource[e.resource_path][e.id] = te
+            # Mirror canonical translation to superseded companion .msg versions (if any)
+            for mirror_id in guid_mirrors.get(e.id, ()):
+                mirror_res = mirror_id.split("::", 1)[0]
+                if mirror_res in resources.signatures and mirror_id not in by_resource[mirror_res]:
+                    by_resource[mirror_res][mirror_id] = te
 
         safe_mkdir(output_dir)
         marker = win_path(output_dir / ".building")
@@ -471,8 +524,11 @@ class REEngineAdapter(GameAdapter):
             "engine": "re_engine",
             "source_mode": source_mode,
             "state": "verified",
+            "ready_rows": len(entries),
             "applied_rows": applied_rows,
+            "unchanged_ready_rows": unchanged_ready_rows,
             "rejected_rows": len(rejected),
+            "superseded_deduplicated": int(resources.metadata.get("superseded_entries_deduplicated", 0)),
             "files_written": len(pak_payloads) if source_mode == "pak" else len(output_files),
             "output_files": output_files,
             "expected_texts": expected_texts,

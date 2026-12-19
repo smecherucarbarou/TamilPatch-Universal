@@ -204,3 +204,42 @@ def test_re_engine_kpka_v4_pak_discovery_and_additive_patch_build(tmp_path: Path
         # Verify TOC is sorted by (hash_upper, hash_lower) for RE Engine binary search
         _, toc = read_pak_toc(out_dir / "re_chunk_000.pak.patch_002.pak")
         assert [(e.hash_upper, e.hash_lower) for e in toc] == [(0x55555555, 0x22222222), (0xAAAAAAAA, 0x11111111)]
+
+
+def test_re_engine_classification_precedence_and_source_native_unicode(tmp_path: Path) -> None:
+    from tamilpatch.core.text_validation import validate_translation
+    from tamilpatch.engines.re_engine.adapter import _infer_category
+    from tamilpatch.engines.re_engine.pak import write_kpka_v4_patch_pak
+
+    # Accurate real-RE3 category inference
+    assert _infer_category("pak/x.msg.17", "c03_npc_0100", "<TIME 1.0,2.0>Watch out!") == "subtitle"
+    assert _infer_category("pak/x.msg.17", "c00_mv_0000", "Opening scene") == "subtitle"
+    assert _infer_category("pak/x.msg.17", "c03_pl2000_0010", "These must be the supplies.") == "dialogue"
+    assert _infer_category("pak/x.msg.17", "StaffRoll_Capcom_001", "Directors") == "credits"
+    assert _infer_category("pak/x.msg.17", "Mes_Sys_Option_SubtitleSize", "<COLOR FF0000>#Rejected#</COLOR>") == "internal"
+    assert _infer_category("pak/x.msg.17", "Tips_death06_00", "Hunter γ (Gamma)") == "tutorial"
+    assert _infer_category("pak/x.msg.17", "Map_st03_0613_01", "Lab") == "map"
+
+    # Source-native Unicode preserved; hallucinated foreign chars still rejected!
+    assert not validate_translation("Hunter γ (Gamma)", "Hunter γ (Gamma) kitta jaakiradhai!")
+    assert not validate_translation("Change weapon ←", "Weapon maathu ←")
+    assert validate_translation("Hello world", "Hello \u200c world")  # hallucinated ZWNJ rejected
+    assert validate_translation("Hello world", "Hello ন world")  # hallucinated Bengali rejected
+
+    # Cross-version GUID precedence: 0x04030111 wins over v17 in catalog stats while mirroring edits to both
+    shared_guid = "11111111-2222-3333-4444-555555555555"
+    game_dir = tmp_path / "re3_dup"
+    game_dir.mkdir()
+    msg17 = build_synthetic_msg(version=17, entries=[{"guid": shared_guid, "name": "c01_pl2000_0001", "langs": {1: "Old text"}}])
+    msg_ng = build_synthetic_msg(version=0x04030111, entries=[{"guid": shared_guid, "name": "c01_pl2000_0001", "langs": {1: "Updated text"}}])
+    write_kpka_v4_patch_pak(game_dir / "re_chunk_000.pak", [(0x10000001, 0x10000000, msg17)])
+    write_kpka_v4_patch_pak(game_dir / "re_chunk_000.pak.patch_001.pak", [(0x20000001, 0x20000000, msg_ng)])
+
+    profile = load_profile("re3_remake")
+    adapter = REEngineAdapter(profile)
+    resources = adapter.discover_resources(game_dir)
+    catalog = adapter.import_catalog(resources)
+    assert len(catalog) == 1
+    assert catalog[0].source == "Updated text"
+    assert catalog[0].category == "dialogue"
+    assert resources.metadata["superseded_entries_deduplicated"] == 1
