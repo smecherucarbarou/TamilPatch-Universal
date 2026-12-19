@@ -29,7 +29,7 @@ TamilPatch Universal **never** claims platform support without independent verif
 | Game | Engine | PC | PS4 | PS5 | Notes |
 |---|---|---|---|---|---|
 | **Red Dead Redemption** (`PPSA30528 v01.002.000`) | RAGE (RPF6) | Theoretical | Theoretical | **Verified** | Tanglish & Native Tamil; 40,508 entries integrated with 0 capacity overflow; requires user-supplied `MagicRDR_v1.3.10.zip`. |
-| **Resident Evil 3 Remake** | RE Engine (`.msg.14` / `.msg.17` / `.msg.20` / `0x04030111`) | **Verified** | Theoretical | **Verified** | Pure-Python MIT `REMSG_Converter` + clean-room KPKA v4 additive patch `.pak`; verified in-game on PS5 (`PPSA03952 v01.000.004`) and PC loose-file workflows. |
+| **Resident Evil 3 Remake** | RE Engine (`.msg.14` / `.msg.17` / `.msg.20` / `0x04030111`) | **Verified** | Theoretical | **Emulator-Verified (KytyPS5)** | Pure-Python MIT `REMSG_Converter` + clean-room KPKA v4 additive patch `.pak`; verified in-game on KytyPS5 emulator (`PPSA03952 v01.000.004`, **not** physical PS5 hardware verified) and PC loose-file workflows. |
 | **Resident Evil 2 Remake** | RE Engine (`.msg.12` / `.msg.20`) | Planned | Theoretical | Theoretical | Declarative profile stub — awaiting individual retail resource verification. |
 | **Resident Evil 4 Remake** | RE Engine (`.msg.22`) | Planned | Theoretical | Theoretical | Declarative profile stub — awaiting individual retail resource verification. |
 | **Resident Evil Village** | RE Engine (`.msg.17`) | Planned | Theoretical | Theoretical | Declarative profile stub — awaiting individual retail resource verification. |
@@ -62,10 +62,10 @@ flowchart TD
 
 ### Option 1 — Portable Windows Release (No Python Required)
 
-1. Download `TamilPatch-Universal-v1.0.1-win64-portable.zip` and `SHA256SUMS.txt` from the [GitHub Releases](https://github.com/smecherucarbarou/TamilPatch-Universal/releases) page.
+1. Download `TamilPatch-Universal-v1.1.0-win64-portable.zip` and `SHA256SUMS.txt` from the [GitHub Releases](https://github.com/smecherucarbarou/TamilPatch-Universal/releases) page.
 2. Verify the ZIP checksum (optional):
    ```powershell
-   Get-FileHash TamilPatch-Universal-v1.0.1-win64-portable.zip -Algorithm SHA256
+   Get-FileHash TamilPatch-Universal-v1.1.0-win64-portable.zip -Algorithm SHA256
    ```
 3. Extract anywhere on your PC (no administrator privileges required) and double-click **`TamilPatchUniversal.exe`**.
 
@@ -98,7 +98,8 @@ Launch the desktop GUI:
 
 ## Roadmap
 
-- **v1.0 (Current):** Universal Core, Dependency Preflight, RDR1 PS5 verified adapter, RE Engine backend + Resident Evil 3 Remake verified profile, Modern Light/Dark GUI, Windows portable release.
+- **v1.1 (Current):** RE Engine `0x04030111` (33-language) support, clean-room KPKA v4 additive patch `.pak` writer, cross-version GUID precedence/mirroring, `_infer_category()` refinements, source-native Unicode preservation, CRLF/pure-token validation fixes, and Emulator-Verified (KytyPS5) Resident Evil 3 Remake (`PPSA03952 v01.000.004`) workflow.
+- **v1.0:** Universal Core, Dependency Preflight, RDR1 PS5 verified adapter, RE Engine backend, Modern Light/Dark GUI, Windows portable release.
 - **Next:** Individual verification of RE2R / RE4R / RE Village profiles, Unreal Engine 4/5 `.locres` + `repak`/`retoc` backend, Insomniac clean-room `DAT1` backend, and Unity `AssetsTools.NET` bridge.
 
 ---

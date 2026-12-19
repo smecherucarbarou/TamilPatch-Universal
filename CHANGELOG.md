@@ -2,6 +2,29 @@
 
 All notable changes to **TamilPatch Universal** will be documented in this file.
 
+## [1.1.0] - 2026-12-19
+
+### Added
+- **RE Engine `0x04030111` (33-Language) Format Support (`src/tamilpatch/engines/re_engine/vendor/REMSG.py`)**:
+  - Extended pure-Python MIT `REMSG_Converter` integration to parse and round-trip the Resident Evil 3 Remake PS5 Next-Gen update MSG revision (`0x04030111`).
+- **Clean-Room KPKA v4 Reader & Additive `.pak` Patch Writer (`src/tamilpatch/engines/re_engine/pak.py`)**:
+  - Reads KPKA v4 archive inventories and writes non-destructive additive patch `.pak` files (`re_chunk_000.pak.patch_*.pak`) without modifying stock game archives.
+  - Supports **Emulator-Verified (KytyPS5)** workflow for **Resident Evil 3 Remake (PS5 — PPSA03952 v01.000.004)**. Physical PS5 hardware remains untested.
+- **Cross-Version GUID Precedence & Mirroring**:
+  - Deduplicates superseded `.msg` entries so newer `0x04030111` resources take precedence over legacy `v17` in catalog coverage statistics, while mirroring updates across both revisions in the generated patch `.pak`.
+
+### Fixed
+- **Category Classification Refinements (`_infer_category`)**:
+  - Reclassified `GameHelp_*` → `objective`, `emo_pl*` / `common_pl*` → `dialogue`, `Tips_*` → `tutorial`, `Map_*` → `map`, and `#Rejected#` debug placeholders → `internal`.
+- **Source-Native Unicode Preservation (`src/tamilpatch/core/text_validation.py`)**:
+  - Preserves glyphs already present in the source string (e.g., `α`, `β`, `γ`, `→`, `←`, `↑`, `↓`, `・`, `•`) while continuing to reject hallucinated foreign or invisible characters (`\u200b`, `\u200c`, `\t`, non-native scripts).
+- **CRLF & Pure-Token Validation Fixes**:
+  - Improved handling of CRLF line breaks and pure-token/placeholder entries without weakening strict validation rules.
+
+### Notes
+- **Red Dead Redemption (`PPSA30528 v01.002.000`)** regression parity preserved.
+- Planned RE Engine profiles (RE2R, RE4R, RE Village, RE Requiem, Pragmata) remain declarative stubs.
+
 ## [1.0.1] - 2026-12-15
 
 ### Fixed
