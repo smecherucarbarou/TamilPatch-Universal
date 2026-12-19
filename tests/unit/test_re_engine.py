@@ -219,6 +219,9 @@ def test_re_engine_classification_precedence_and_source_native_unicode(tmp_path:
     assert _infer_category("pak/x.msg.17", "Mes_Sys_Option_SubtitleSize", "<COLOR FF0000>#Rejected#</COLOR>") == "internal"
     assert _infer_category("pak/x.msg.17", "Tips_death06_00", "Hunter γ (Gamma)") == "tutorial"
     assert _infer_category("pak/x.msg.17", "Map_st03_0613_01", "Lab") == "map"
+    assert _infer_category("pak/x.msg.17", "emo_pl2000_em3400_0300", "Keep your distance Jill...") == "dialogue"
+    assert _infer_category("pak/x.msg.17", "common_pl9000_0000", "S.T.A.R.S. ...") == "dialogue"
+    assert _infer_category("pak/x.msg.17", "GameHelp_03_Task_05", "Lure Nemesis away from the subway station") == "objective"
 
     # Source-native Unicode preserved; hallucinated foreign chars still rejected!
     assert not validate_translation("Hunter γ (Gamma)", "Hunter γ (Gamma) kitta jaakiradhai!")

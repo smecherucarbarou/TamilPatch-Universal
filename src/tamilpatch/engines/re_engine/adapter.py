@@ -72,6 +72,10 @@ def _infer_category(rel_path: str, entry_name: str, source_text: str = "") -> st
         return "tutorial"
     if lbl.startswith("map_"):
         return "map"
+    if lbl.startswith("gamehelp_"):
+        return "objective"
+    if lbl.startswith(("emo_pl", "common_pl")):
+        return "dialogue"
     if lbl.startswith(("common_date_", "common_ui_")):
         return "ui"
     if any(k in lbl for k in ("objective", "mission", "mes_obj", "purpose")):
