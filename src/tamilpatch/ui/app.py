@@ -323,8 +323,12 @@ class TamilPatchUniversalApp:
                 justify="left",
             ).pack(anchor="w")
 
-            for widget in (card, top, badges):
-                widget.bind("<Button-1>", lambda _e, pr=prof: self._select_profile(pr))
+            def _bind_card_click(widget: tk.Misc, pr: GameProfile = prof) -> None:
+                widget.bind("<Button-1>", lambda _e, selected=pr: self._select_profile(selected))
+                for child in widget.winfo_children():
+                    _bind_card_click(child, pr)
+
+            _bind_card_click(card)
 
     # ---------------- Step 2: Platform & Language ----------------
     def _render_step_2_platform_lang(self) -> None:
