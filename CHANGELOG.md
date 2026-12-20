@@ -2,6 +2,13 @@
 
 All notable changes to **TamilPatch Universal** will be documented in this file.
 
+## [1.1.1] - 2026-12-20
+
+### Fixed
+- **Game Card Click Selection (`src/tamilpatch/ui/app.py`)**:
+  - Recursively bound `<Button-1>` click handlers to all child labels, badges, and frames inside each Step 1 game card so clicking anywhere on a card (such as **Resident Evil 3 Remake**'s title, badge, or summary text) reliably selects it.
+  - Added a GUI regression test (`test_game_card_descendants_bind_click`) to ensure all card descendants retain click bindings.
+
 ## [1.1.0] - 2026-12-19
 
 ### Added

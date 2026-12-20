@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "tamilpatch-universal"
-version = "1.1.0"
+version = "1.1.1"
 description = "User-friendly, extensible multi-engine game localization platform for Tanglish, Native Tamil, and configurable languages."
 readme = "README.md"
 license = { file = "LICENSE" }
