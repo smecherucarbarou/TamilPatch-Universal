@@ -40,7 +40,7 @@ class ModelConsentDialog(tk.Toplevel):
         self.completed = False
         self.downloading = False
         self._cancel_ev = threading.Event()
-        self._last_progress = 0.0
+        self._last_progress = ("", 0.0)  # stage shown last, and when
         self.ui = UiQueue(self)
 
         self.title("Confirm Offline AI Model Download — TamilPatch Universal")
@@ -130,9 +130,10 @@ class ModelConsentDialog(tk.Toplevel):
 
         def on_prog(msg: str, done: int, total: int) -> None:
             now = time.monotonic()
-            if 0 < done < total and now - self._last_progress < 0.1:
+            stage, shown_at = self._last_progress
+            if msg == stage and 0 < done < total and now - shown_at < 0.1:
                 return
-            self._last_progress = now
+            self._last_progress = (msg, now)
             self.ui.post(self._show_progress, msg, done, total)
 
         def worker() -> None:

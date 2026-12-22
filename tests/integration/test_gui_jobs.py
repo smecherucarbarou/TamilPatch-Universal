@@ -263,10 +263,14 @@ def test_callback_errors_are_reported_not_swallowed(gui: Gui) -> None:
 def test_main_window_opens_fully_on_screen(gui: Gui, percent: int) -> None:
     gui.root.tk.call("tk", "scaling", percent / 100 * 96 / 72)
     app_module.size_window(gui.root, 1180, 820, min_size=(820, 520))
-    size, x, y = gui.root.geometry().replace("+", " ").split()
-    width, height = map(int, size.split("x"))
-    assert int(x) >= 0 and int(x) + width <= gui.root.winfo_screenwidth()
-    assert int(y) >= 0 and int(y) + height <= gui.root.winfo_screenheight()
+    gui.root.attributes("-alpha", 0.0)
+    gui.root.deiconify()  # a hidden window still reports its old size
+    gui.root.update()
+    x, y = gui.root.winfo_rootx(), gui.root.winfo_rooty()
+    assert x >= 0 and x + gui.root.winfo_width() <= gui.root.winfo_screenwidth()
+    assert y >= 0 and y + gui.root.winfo_height() <= gui.root.winfo_screenheight()
+    btn = gui.app.next_btn
+    assert btn.winfo_rooty() + btn.winfo_height() <= y + gui.root.winfo_height()
 
 
 @pytest.mark.parametrize("percent", [100, 150, 200])
@@ -310,15 +314,15 @@ def test_download_dialog_moves_reports_errors_and_cancels(gui: Gui, monkeypatch:
     gui.wait(lambda: "Connecting" in dlg.msg_lbl.cget("text"))
     assert str(dlg.progress_bar.cget("mode")) == "indeterminate"
     step.set()
-    gui.wait(lambda: dlg.progress_var.get() == 25.0)
+    gui.wait(lambda: "25.0%" in dlg.msg_lbl.cget("text"))
     step.set()
     gui.wait(lambda: not dlg.downloading)
     assert ("Download Failed", "no internet") in gui.popups
     assert dlg.dl_btn.instate(["!disabled"])
 
+    step.set()  # the next stage follows at once and must not be dropped
     dlg._start_download()
-    step.set()
-    gui.wait(lambda: dlg.progress_var.get() == 25.0)
+    gui.wait(lambda: "25.0%" in dlg.msg_lbl.cget("text"))
     step.set()
     dlg._close()
     gui.wait(lambda: "cancelled" in seen)
