@@ -62,10 +62,10 @@ flowchart TD
 
 ### Option 1 — Portable Windows Release (No Python Required)
 
-1. Download `TamilPatch-Universal-v1.1.1-win64-portable.zip` and `SHA256SUMS.txt` from the [GitHub Releases](https://github.com/smecherucarbarou/TamilPatch-Universal/releases) page.
+1. Download `TamilPatch-Universal-v1.1.2-win64-portable.zip` and `SHA256SUMS.txt` from the [GitHub Releases](https://github.com/smecherucarbarou/TamilPatch-Universal/releases) page.
 2. Verify the ZIP checksum (optional):
    ```powershell
-   Get-FileHash TamilPatch-Universal-v1.1.1-win64-portable.zip -Algorithm SHA256
+   Get-FileHash TamilPatch-Universal-v1.1.2-win64-portable.zip -Algorithm SHA256
    ```
 3. Extract anywhere on your PC (no administrator privileges required) and double-click **`TamilPatchUniversal.exe`**.
 

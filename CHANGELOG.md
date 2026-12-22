@@ -2,7 +2,7 @@
 
 All notable changes to **TamilPatch Universal** will be documented in this file.
 
-## [Unreleased]
+## [1.1.2] - 2026-12-22
 
 ### Removed
 - **Native Tamil script output**, its font dependency, and five unused Python packages. Tanglish is the supported Tamil output.
