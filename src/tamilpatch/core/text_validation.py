@@ -7,9 +7,7 @@ import string
 from tamilpatch.core.adapter_api import ScriptMode, ValidationProfile
 from tamilpatch.core.glossary import (
     DEFAULT_TOKEN_RE,
-    HAS_ALPHA_RE,
     MARKER_RE,
-    TAMIL_CHAR_RE,
     compile_token_regex,
 )
 
@@ -66,12 +64,6 @@ def validate_translation(
             if unsupported:
                 codes = ", ".join(f"U+{ord(c):04X}" for c in unsupported[:12])
                 errors.append(f"Unsupported stock-font characters: {codes}")
-
-    elif script_mode == "native_tamil":
-        plain_src = rx.sub("", source).strip()
-        if len(plain_src) >= 3 and HAS_ALPHA_RE.search(plain_src):
-            if not TAMIL_CHAR_RE.search(translation):
-                errors.append("No Tamil script characters detected")
 
     if max_bytes is not None:
         byte_len = len(translation.encode(encoding, errors="strict"))

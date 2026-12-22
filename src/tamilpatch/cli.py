@@ -26,7 +26,7 @@ def main(argv: list[str] | None = None) -> int:
 
     pf = sub.add_parser("preflight", help="Check build dependencies for a game profile")
     pf.add_argument("game_id", help="Game profile ID (e.g. rdr1_ps5_ppsa30528, re3_remake)")
-    pf.add_argument("--mode", default="build_existing", choices=["build_existing", "translate_new", "native_font"])
+    pf.add_argument("--mode", default="build_existing", choices=["build_existing", "translate_new"])
 
     args = parser.parse_args(argv)
 

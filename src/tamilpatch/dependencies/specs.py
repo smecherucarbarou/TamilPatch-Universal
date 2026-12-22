@@ -46,28 +46,3 @@ DOTNET_CSC_SPEC = DependencySpec(
         r"C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe",
     ),
 )
-
-NOTO_SANS_TAMIL_SPEC = DependencySpec(
-    id="noto_sans_tamil_font",
-    display_name="Noto Sans Tamil Font (OFL-1.1)",
-    tier="native_font",
-    reason_plain_english=(
-        "Open-source Tamil font used to render Native Tamil glyphs for bitmap/SDF font atlases. "
-        "Not required for Tanglish mode."
-    ),
-    license_name="SIL Open Font License 1.1 (OFL-1.1)",
-    redistribution_allowed=True,
-    auto_download_allowed=True,
-    official_url="https://fonts.google.com/noto/specimen/Noto+Sans+Tamil",
-    download_url=(
-        "https://raw.githubusercontent.com/notofonts/tamil/main/fonts/NotoSansTamil/"
-        "unhinted/ttf/NotoSansTamil-Regular.ttf"
-    ),
-    expected_filename="NotoSansTamil-Regular.ttf",
-    env_var="TAMILPATCH_TAMIL_FONT",
-    config_key="noto_sans_tamil_font",
-    system_paths=(
-        r"C:\Windows\Fonts\NotoSansTamil-Regular.ttf",
-        r"C:\Windows\Fonts\Nirmala.ttc",
-    ),
-)

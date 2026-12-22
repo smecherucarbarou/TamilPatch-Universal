@@ -9,6 +9,7 @@ import webbrowser
 from tamilpatch.core.adapter_api import DependencySpec
 from tamilpatch.dependencies.preflight import PreflightEngine, PreflightReport
 from tamilpatch.ui.themes import LIGHT_THEME, ThemePalette
+from tamilpatch.ui.widgets import ScrollFrame, UiQueue, make_modal, size_window, wrap_label
 
 
 class PreflightDialog(tk.Toplevel):
@@ -29,14 +30,14 @@ class PreflightDialog(tk.Toplevel):
         self.resolved = self.report.ok
 
         self.title("Dependency Preflight Check — TamilPatch Universal")
-        self.geometry("760x520")
-        self.minsize(660, 440)
         self.configure(bg=palette.bg_canvas)
-        self.transient(parent)  # type: ignore[arg-type]
-        self.grab_set()
+        self.ui = UiQueue(self)
+        self._downloading = False
 
         self._build_ui()
         self._refresh()
+        size_window(self, 760, 520, min_size=(560, 320), parent=parent)
+        make_modal(self, parent)
 
     def _build_ui(self) -> None:
         p = self.palette
@@ -49,16 +50,16 @@ class PreflightDialog(tk.Toplevel):
             bg=p.bg_canvas,
             fg=p.fg_primary,
         ).pack(anchor="w")
-        tk.Label(
-            header,
-            text="TamilPatch checks all required tools before processing any game files so no time is wasted.",
-            font=("Segoe UI", 9),
-            bg=p.bg_canvas,
-            fg=p.fg_secondary,
-        ).pack(anchor="w", pady=(4, 0))
-
-        self.cards_frame = tk.Frame(self, bg=p.bg_canvas, padx=20)
-        self.cards_frame.pack(fill="both", expand=True)
+        wrap_label(
+            tk.Label(
+                header,
+                text="TamilPatch checks all required tools before processing any game files so no time is wasted.",
+                font=("Segoe UI", 9),
+                bg=p.bg_canvas,
+                fg=p.fg_secondary,
+            ),
+            680,
+        ).pack(fill="x", pady=(4, 0))
 
         footer = tk.Frame(self, bg=p.bg_card, padx=20, pady=12, highlightbackground=p.border, highlightthickness=1)
         footer.pack(fill="x", side="bottom")
@@ -68,6 +69,11 @@ class PreflightDialog(tk.Toplevel):
         self.continue_btn = ttk.Button(footer, text="Continue", style="Accent.TButton", command=self._on_continue)
         self.continue_btn.pack(side="right", padx=(8, 0))
         ttk.Button(footer, text="Close", style="Secondary.TButton", command=self.destroy).pack(side="right")
+
+        # Packed after the footer so the buttons always stay visible.
+        page = ScrollFrame(self, bg=p.bg_canvas, padx=20)
+        page.pack(fill="both", expand=True)
+        self.cards_frame = page.body
 
     def _refresh(self) -> None:
         for w in self.cards_frame.winfo_children():
@@ -118,25 +124,21 @@ class PreflightDialog(tk.Toplevel):
                 fg=p.fg_muted,
             ).pack(anchor="w", pady=(2, 4))
 
-            tk.Label(
-                card,
-                text=res.spec.reason_plain_english,
-                font=("Segoe UI", 9),
-                bg=p.bg_card,
-                fg=p.fg_secondary,
-                wraplength=680,
-                justify="left",
-            ).pack(anchor="w")
+            wrap_label(
+                tk.Label(card, text=res.spec.reason_plain_english, font=("Segoe UI", 9), bg=p.bg_card, fg=p.fg_secondary),
+                640,
+            ).pack(fill="x")
 
-            tk.Label(
-                card,
-                text=res.message,
-                font=("Segoe UI", 9, "italic"),
-                bg=p.bg_card,
-                fg=p.success_fg if res.ok else p.error_fg,
-                wraplength=680,
-                justify="left",
-            ).pack(anchor="w", pady=(4, 8))
+            wrap_label(
+                tk.Label(
+                    card,
+                    text=res.message,
+                    font=("Segoe UI", 9, "italic"),
+                    bg=p.bg_card,
+                    fg=p.success_fg if res.ok else p.error_fg,
+                ),
+                640,
+            ).pack(fill="x", pady=(4, 8))
 
             btns = tk.Frame(card, bg=p.bg_card)
             btns.pack(fill="x")
@@ -186,6 +188,8 @@ class PreflightDialog(tk.Toplevel):
         self._refresh()
 
     def _download(self, spec: DependencySpec) -> None:
+        if self._downloading:
+            return
         ok = messagebox.askyesno(
             "Confirm Authorized Download",
             f"Download {spec.display_name}?\n\n"
@@ -197,16 +201,21 @@ class PreflightDialog(tk.Toplevel):
         if not ok:
             return
 
+        self._downloading = True
+        self.status_lbl.config(text=f"Downloading {spec.display_name}...", fg=self.palette.info_fg)
+
         def worker() -> None:
             try:
                 res = self.engine.download_with_consent(spec, consent_granted=True)
-                self.after(0, lambda: self._after_download(res.ok, res.message))
             except Exception as exc:
-                self.after(0, lambda: self._after_download(False, str(exc)))
+                self.ui.post(self._after_download, False, str(exc))
+            else:
+                self.ui.post(self._after_download, res.ok, res.message)
 
         threading.Thread(target=worker, daemon=True).start()
 
     def _after_download(self, ok: bool, msg: str) -> None:
+        self._downloading = False
         if not ok:
             messagebox.showerror("Download Failed", msg, parent=self)
         self._refresh()

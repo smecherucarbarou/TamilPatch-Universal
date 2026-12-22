@@ -19,6 +19,7 @@ from tamilpatch.core.adapter_api import (
     ScriptMode,
     TranslatedEntry,
     VerificationReport,
+    describe_nothing_to_build,
 )
 from tamilpatch.core.portability import (
     display_path,
@@ -29,7 +30,7 @@ from tamilpatch.core.portability import (
 )
 from tamilpatch.core.text_validation import validate_translation
 from tamilpatch.dependencies.preflight import PreflightEngine
-from tamilpatch.dependencies.specs import DOTNET_CSC_SPEC, MAGIC_RDR_SPEC, NOTO_SANS_TAMIL_SPEC
+from tamilpatch.dependencies.specs import DOTNET_CSC_SPEC, MAGIC_RDR_SPEC
 from tamilpatch.engines.rage.archive_builder import (
     STOCK_RPF_PINS,
     build_archives,
@@ -143,8 +144,6 @@ class Rdr1Ps5Adapter(GameAdapter):
     def required_dependencies(self, mode: DependencyTier) -> list[DependencySpec]:
         if mode == "build_existing":
             return [MAGIC_RDR_SPEC, DOTNET_CSC_SPEC]
-        if mode == "native_font":
-            return [NOTO_SANS_TAMIL_SPEC]
         return []
 
     def discover_resources(
@@ -281,8 +280,8 @@ class Rdr1Ps5Adapter(GameAdapter):
                 }
             )
 
-        if not buildable and not rejected:
-            raise ValueError("No buildable translations found in this selection.")
+        if not buildable:
+            raise ValueError(describe_nothing_to_build(rejected))
 
         safe_mkdir(output_dir)
         marker = win_path(output_dir / ".building")

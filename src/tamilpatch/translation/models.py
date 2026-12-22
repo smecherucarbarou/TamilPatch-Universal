@@ -7,7 +7,9 @@ from pathlib import Path
 import shutil
 import subprocess
 import tempfile
+import threading
 from typing import Callable
+from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 import zipfile
 
@@ -85,7 +87,7 @@ MODELS: dict[str, LLMModelSpec] = {
         revision="3885219b6810b007914f3a7950a8d1b469d598a5",
         filename="Qwen3.5-9B-Q4_K_M.gguf",
         size_bytes=5680522464,
-        sha256="03b74727a860a56338e42c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
+        sha256="03b74727a860a56338e042c4420bb3f04b2fec5734175f4cb9fa853daf52b7e8",
         license_name="Apache-2.0",
         notes="Larger model for high-VRAM NVIDIA GPUs.",
     ),
@@ -186,9 +188,18 @@ def detect_hardware() -> HardwareInfo:
     )
 
 
-def digest_file(path: Path) -> str:
+class DownloadCancelled(Exception):
+    """Raised when the user cancels a model download."""
+
+
+def digest_file(path: Path, cancel: threading.Event | None = None) -> str:
+    digest = hashlib.sha256()
     with win_path(path).open("rb") as stream:
-        return hashlib.file_digest(stream, "sha256").hexdigest()
+        while chunk := stream.read(1 << 22):
+            if cancel and cancel.is_set():
+                raise DownloadCancelled()
+            digest.update(chunk)
+    return digest.hexdigest()
 
 
 def model_weights_path(root: Path, model_id: str) -> Path:
@@ -227,31 +238,54 @@ def _download_verified(
     required_sha256: str,
     progress_cb: Callable[[str, int, int], None] | None = None,
     label: str = "",
+    cancel: threading.Event | None = None,
 ) -> None:
+    """Download into dest.part (resumed when possible), verify it, then move it into place."""
+    label = label or dest.name
+
+    def notify(msg: str, done: int = 0, total: int = 0) -> None:
+        if progress_cb:
+            progress_cb(msg, done, total)
+
     safe_mkdir(dest.parent)
     wdest = win_path(dest)
-    if wdest.is_file() and digest_file(dest) == required_sha256:
-        if progress_cb:
-            sz = wdest.stat().st_size
-            progress_cb(f"{label or dest.name} already verified.", sz, sz)
-        return
-    with tempfile.TemporaryDirectory(dir=win_path(dest.parent)) as stage:
-        tmp = Path(stage) / dest.name
-        req = Request(url, headers={"User-Agent": "TamilPatchUniversal/1.0"})
-        with urlopen(req, timeout=120) as src, win_path(tmp).open("wb") as out:
-            total = int(src.headers.get("Content-Length") or 0)
+    if wdest.is_file():
+        notify(f"Checking {label}...")
+        if digest_file(dest, cancel) == required_sha256:
+            size = wdest.stat().st_size
+            notify(f"{label} already verified.", size, size)
+            return
+
+    part = win_path(dest.with_name(dest.name + ".part"))
+    notify(f"Connecting to download {label}...")
+    done = part.stat().st_size if part.is_file() else 0
+    headers = {"User-Agent": "TamilPatchUniversal/1.0"}
+    try:
+        src = urlopen(Request(url, headers={**headers, **({"Range": f"bytes={done}-"} if done else {})}), timeout=60)
+    except HTTPError as exc:
+        if exc.code != 416:
+            raise
+        part.unlink()  # The leftover is not a prefix of this file.
+        src = urlopen(Request(url, headers=headers), timeout=60)
+    with src:
+        if src.status != 206:
             done = 0
-            while True:
-                chunk = src.read(1 << 20)
-                if not chunk:
-                    break
+        total = done + int(src.headers.get("Content-Length") or 0)
+        with part.open("ab" if done else "wb") as out:
+            while chunk := src.read(1 << 20):
+                if cancel and cancel.is_set():
+                    raise DownloadCancelled()
                 out.write(chunk)
                 done += len(chunk)
-                if progress_cb:
-                    progress_cb(f"Downloading {label or dest.name}...", done, total)
-        if digest_file(tmp) != required_sha256:
-            raise ValueError(f"Download checksum mismatch for {dest.name}. Please retry.")
-        shutil.move(str(win_path(tmp)), str(wdest))
+                notify(f"Downloading {label}", done, total)
+    if done < total:
+        raise OSError(f"The connection closed before {label} finished. Try again to continue where it stopped.")
+
+    notify(f"Verifying {label}...")
+    if digest_file(part, cancel) != required_sha256:
+        part.unlink()
+        raise ValueError(f"Download checksum mismatch for {dest.name}. Please retry.")
+    shutil.move(str(part), str(wdest))
 
 
 def download_model_and_runtime(
@@ -261,6 +295,7 @@ def download_model_and_runtime(
     consent_granted: bool,
     cuda: bool = True,
     progress_cb: Callable[[str, int, int], None] | None = None,
+    cancel: threading.Event | None = None,
 ) -> ModelStatus:
     """Download a pinned GGUF model and llama.cpp runtime ONLY after explicit user consent."""
     if not consent_granted:
@@ -273,7 +308,7 @@ def download_model_and_runtime(
 
     # Check available disk space before starting a multi-GB download
     free_bytes = available_disk_bytes(root)
-    needed_bytes = spec.size_bytes + (600 * 1024 * 1024)  # weights + runtime headroom
+    needed_bytes = spec.size_bytes + (2 * 1024**3)  # weights + runtime archives and their contents
     if not model_ready(root, model_id) and free_bytes < needed_bytes:
         raise OSError(
             f"Not enough free disk space for {spec.display_name}. "
@@ -287,6 +322,7 @@ def download_model_and_runtime(
         spec.sha256,
         progress_cb=progress_cb,
         label=spec.filename,
+        cancel=cancel,
     )
 
     devices = ("cpu", "cuda") if cuda else ("cpu",)
@@ -301,7 +337,7 @@ def download_model_and_runtime(
             for archive_name, sha in LLAMA_CPP_ARCHIVES[device].items():
                 archive = root / "downloads" / archive_name
                 url = f"https://github.com/ggml-org/llama.cpp/releases/download/{LLAMA_CPP_RELEASE}/{archive_name}"
-                _download_verified(url, archive, sha, progress_cb=progress_cb, label=archive_name)
+                _download_verified(url, archive, sha, progress_cb=progress_cb, label=archive_name, cancel=cancel)
                 with zipfile.ZipFile(win_path(archive)) as zf:
                     for entry in zf.infolist():
                         fname = Path(entry.filename).name

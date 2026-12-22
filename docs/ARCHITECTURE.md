@@ -7,7 +7,7 @@ TamilPatch Universal enforces strict separation between three layers:
 1. **Universal Core (`src/tamilpatch/core/`, `dependencies/`, `translation/`, `ui/`)**
    - Engine-agnostic SQLite Translation Memory v2 (`TranslationDB`).
    - Configurable glossary, token/placeholder protection, and subtitle readability checks.
-   - Universal Dependency Preflight (`PreflightEngine`) separating Tier 1 (`build_existing`), Tier 2 (`translate_new`), Tier 3 (`native_font`), and Tier 4 (`optional`).
+   - Universal Dependency Preflight (`PreflightEngine`) separating Tier 1 (`build_existing`), Tier 2 (`translate_new`), and `optional` extras.
    - Consent-gated offline LLM inference (`LlamaCppEngine`, Gemma 4 E4B default, CUDA/CPU auto-detection).
    - Guided 6-step Tkinter desktop wizard + Advanced Translation Editor.
 2. **Engine Adapters (`src/tamilpatch/engines/`)**

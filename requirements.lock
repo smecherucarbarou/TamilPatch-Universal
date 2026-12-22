@@ -1,14 +1,10 @@
 altgraph==0.17.5
 chardet==7.7.0
 colorama==0.4.6
-fonttools==4.69.1
-freetype-py==2.5.1
 iniconfig==2.3.1
 mmh3==5.3.2
-numpy==2.5.5
 packaging==26.4
 pefile==2024.8.26
-pillow==13.0.0
 pluggy==1.7.0
 Pygments==2.21.0
 pyinstaller==6.22.3
@@ -16,4 +12,3 @@ pyinstaller-hooks-contrib==2026.11
 pytest==9.2.0
 pywin32-ctypes==0.2.3
 setuptools==84.2.1
-uharfbuzz==0.57.0

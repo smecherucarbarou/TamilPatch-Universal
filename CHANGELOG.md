@@ -2,6 +2,34 @@
 
 All notable changes to **TamilPatch Universal** will be documented in this file.
 
+## [Unreleased]
+
+### Removed
+- **Native Tamil script output**, its font dependency, and five unused Python packages. Tanglish is the supported Tamil output.
+
+### Fixed
+- **Interface**
+  - Dialog buttons and game cards are no longer cut off on high-DPI displays; pages scroll when they do not fit.
+  - Errors in background work are shown, and their buttons become available again.
+  - Pages can be changed freely while preparing, translating or building; only one job runs at a time.
+  - Preparing the catalog no longer freezes the window.
+  - An existing output folder gets a new subfolder instead of a failed build.
+  - Closing the app or cancelling stops `llama-server` immediately.
+- **Model download**
+  - The progress bar shows connecting, downloading and verifying. Downloads can be cancelled and resumed.
+  - Corrected the Qwen3.5 9B checksum, which made that model impossible to install.
+- **Translation safety**
+  - Preparing the catalog with your own patch installed no longer replaces translations.
+  - When game text changes, manual translations are kept and marked `needs_review`.
+  - Loading a database checks that it belongs to the selected game, asks first, and backs up the current catalog.
+- **Translation and build**
+  - One slow or failing row no longer stops the whole job, and names may change position in a sentence.
+  - A build with no usable translations fails with an explanation, and a failed build can be retried in the same folder.
+- Portable mode finds its data next to the executable, whatever folder it is started from.
+
+### Added
+- Paging, scrolling and a `needs_review` filter in the Advanced Editor.
+
 ## [1.1.1] - 2026-12-20
 
 ### Fixed

@@ -8,8 +8,8 @@ from typing import Any, Callable, Literal
 
 PlatformName = Literal["pc", "ps4", "ps5"]
 SupportStatus = Literal["verified", "experimental", "theoretical", "planned", "unsupported"]
-DependencyTier = Literal["build_existing", "translate_new", "native_font", "optional"]
-ScriptMode = Literal["tanglish", "native_tamil", "custom"]
+DependencyTier = Literal["build_existing", "translate_new", "optional"]
+ScriptMode = Literal["tanglish", "custom"]
 ProgressCallback = Callable[[str, str, float], None]
 
 
@@ -139,6 +139,17 @@ class VerificationReport:
     details: dict[str, Any] = field(default_factory=dict)
 
 
+def describe_nothing_to_build(rejected: list[dict[str, Any]]) -> str:
+    """Explain in plain English why a build would contain no translations at all."""
+    if not rejected:
+        return "There are no finished translations to build yet. Translate or import some in Step 4 first."
+    reason = "; ".join(rejected[0]["reason"])
+    return (
+        f"None of the {len(rejected):,} translation(s) passed validation, so there is nothing to build. "
+        f"First problem: {reason}"
+    )
+
+
 class GameAdapter(ABC):
     """Contract implemented by every game/engine localization adapter."""
 
@@ -153,7 +164,7 @@ class GameAdapter(ABC):
 
     @abstractmethod
     def required_dependencies(self, mode: DependencyTier) -> list[DependencySpec]:
-        """Declare every external tool, runtime, model, or font needed BEFORE work begins."""
+        """Declare every external tool, runtime, or model needed BEFORE work begins."""
 
     @abstractmethod
     def discover_resources(

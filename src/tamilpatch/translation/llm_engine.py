@@ -1,7 +1,9 @@
 """Private loopback llama.cpp server engine with automatic CUDA -> CPU fallback."""
 from __future__ import annotations
 
+import atexit
 from contextlib import contextmanager
+from http.client import HTTPException
 import json
 import os
 from pathlib import Path
@@ -18,6 +20,7 @@ from urllib.request import ProxyHandler, Request, build_opener
 
 from tamilpatch.core.portability import win_path
 from tamilpatch.translation.models import (
+    DownloadCancelled,
     LLAMA_CPP_RELEASE,
     MODELS,
     digest_file,
@@ -94,6 +97,8 @@ class LlamaCppEngine:
             "--no-webui",
             "--offline",
         ]
+        self._raise_if_cancelled()
+        atexit.register(self.close)  # Closing the app must never leave llama-server running.
         self.proc = subprocess.Popen(
             command,
             cwd=str(exe.parent),
@@ -104,21 +109,32 @@ class LlamaCppEngine:
         )
         deadline = time.monotonic() + 120.0
         while self.proc.poll() is None and time.monotonic() < deadline:
-            if self.cancel and self.cancel.is_set():
-                raise TranslationCancelled()
+            self._raise_if_cancelled()
             try:
                 self.call("/v1/models", timeout=1.5)
                 self.call("/health", timeout=1.5)
                 return
             except (URLError, TimeoutError, OSError):
                 time.sleep(0.25)
-        raise RuntimeError(f"{device.upper()} engine startup failed. See {log_stream.name}.")
+        self._raise_if_cancelled()
+        raise RuntimeError(f"{device.upper()} engine startup failed.")
+
+    def _raise_if_cancelled(self) -> None:
+        if self.cancel and self.cancel.is_set():
+            raise TranslationCancelled()
 
     @contextmanager
     def open(self) -> Iterator["LlamaCppEngine"]:
         spec = MODELS[self.model]
         weights = model_weights_path(self.root, self.model)
-        if not model_ready(self.root, self.model) or digest_file(weights) != spec.sha256:
+        ready = model_ready(self.root, self.model)
+        if ready:
+            self.note(f"Checking {spec.display_name} before starting...")
+            try:
+                ready = digest_file(weights, self.cancel) == spec.sha256
+            except DownloadCancelled:
+                raise TranslationCancelled() from None
+        if not ready:
             raise ValueError(
                 f"Model '{spec.display_name}' is missing or incomplete. Download it with consent first."
             )
@@ -127,6 +143,7 @@ class LlamaCppEngine:
             try:
                 for dev in devices:
                     try:
+                        self.note(f"Starting the {dev.upper()} engine...")
                         with (Path(session) / f"{dev}.log").open("wb") as log:
                             self._start(dev, weights, log)
                     except (OSError, RuntimeError) as exc:
@@ -147,6 +164,8 @@ class LlamaCppEngine:
                 self.close()
 
     def close(self) -> None:
+        """Stop llama-server. Safe to call from any thread, e.g. to cancel a running request."""
+        atexit.unregister(self.close)
         if self.proc and self.proc.poll() is None:
             self.proc.terminate()
             try:
@@ -179,7 +198,13 @@ class LlamaCppEngine:
             "temperature": 0,
             "max_tokens": max_tokens,
         }
-        result = self.call("/v1/chat/completions", data, timeout=180.0)
+        try:
+            result = self.call(
+                "/v1/chat/completions", data, timeout=180.0 if self.device == "cuda" else 600.0
+            )
+        except (OSError, HTTPException):
+            self._raise_if_cancelled()  # close() cut the connection on purpose
+            raise
         rows = json.loads(result["choices"][0]["message"]["content"])
         if set(rows) != set(keys) or any(not isinstance(v, str) for v in rows.values()):
             raise ValueError("Unexpected translation batch shape from model.")

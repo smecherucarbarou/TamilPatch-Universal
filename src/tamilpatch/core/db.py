@@ -1,6 +1,7 @@
 """SQLite Translation Memory v2 — crash-safe, multi-game, 100% backward-compatible with RDR1 v1 DBs."""
 from __future__ import annotations
 
+from contextlib import closing
 import csv
 import io
 import json
@@ -14,6 +15,7 @@ from tamilpatch.core.glossary import is_translatable
 from tamilpatch.core.portability import safe_mkdir, safe_write_bytes, win_path
 from tamilpatch.core.text_validation import validate_translation
 
+LEGACY_GAME_ID = "rdr1_ps5_ppsa30528"
 VALID_STATES = (
     "untranslated",
     "auto_translated",
@@ -24,6 +26,7 @@ VALID_STATES = (
     "skipped",
 )
 PROTECTED_STATES = ("manually_corrected", "approved")
+HUMAN_STATES = (*PROTECTED_STATES, "needs_review")
 READY_STATES = ("auto_translated", "needs_review", "manually_corrected", "approved")
 
 CSV_FIELDS = (
@@ -107,6 +110,38 @@ _V2_COLUMNS: tuple[tuple[str, str], ...] = (
     ("max_bytes", "INTEGER"),
     ("metadata_json", "TEXT NOT NULL DEFAULT '{}'"),
 )
+
+
+def _same_text(a: str, b: str) -> bool:
+    return a.replace("\r\n", "\n") == b.replace("\r\n", "\n")
+
+
+def inspect_translation_db(path: Path | str, game_id: str) -> dict[str, int]:
+    """Check that a user-selected file is a translation catalog for game_id before it is loaded."""
+    p = Path(path)
+    if not win_path(p).is_file():
+        raise ValueError(f"File not found: {p}")
+    try:
+        with closing(sqlite3.connect(str(win_path(p)), timeout=5.0)) as conn:
+            cols = {row[1] for row in conn.execute("PRAGMA table_info(entries)")}
+            if not {"id", "source", "translation", "status"} <= cols:
+                raise ValueError(f"{p.name} is not a TamilPatch translation database.")
+            # v1 databases have no game_id column and only ever held RDR1 rows.
+            games = (
+                dict(conn.execute("SELECT game_id, COUNT(*) FROM entries GROUP BY game_id"))
+                if "game_id" in cols
+                else {LEGACY_GAME_ID: conn.execute("SELECT COUNT(*) FROM entries").fetchone()[0]}
+            )
+            ready = conn.execute(
+                f"SELECT COUNT(*) FROM entries WHERE translation != '' AND status IN ({','.join('?' * len(READY_STATES))})",
+                READY_STATES,
+            ).fetchone()[0]
+    except sqlite3.DatabaseError as exc:
+        raise ValueError(f"{p.name} could not be read as a SQLite database: {exc}") from exc
+    if not games.get(game_id):
+        found = ", ".join(sorted(games)) or "no entries"
+        raise ValueError(f"{p.name} has no entries for this game (it contains: {found}).")
+    return {"total": games[game_id], "ready": ready}
 
 
 def context_bucket(category: str) -> str:
@@ -242,14 +277,29 @@ class TranslationDB:
                 previous = self.conn.execute(
                     "SELECT * FROM entries WHERE id=?", (r["id"],)
                 ).fetchone()
-                if previous and previous["source"] != source:
+                if previous and previous["source"] != source and not (
+                    # The game text is our own installed translation: the stored source is the original.
+                    previous["translation"]
+                    and _same_text(previous["translation"], source)
+                ):
                     if previous["translation"]:
                         self.conn.execute(
                             "INSERT INTO entry_history VALUES (?, ?, ?)",
                             (r["id"], now, json.dumps(dict(previous), ensure_ascii=False)),
                         )
-                    self.conn.execute("DELETE FROM entries WHERE id=?", (r["id"],))
-                    previous = None
+                    if previous["translation"] and previous["status"] in HUMAN_STATES:
+                        self.conn.execute(
+                            """
+                            UPDATE entries
+                            SET source=?, status='needs_review', updated_at=?,
+                                validation_errors='Original game text changed; please review'
+                            WHERE id=?
+                            """,
+                            (source, now, r["id"]),
+                        )
+                    else:
+                        self.conn.execute("DELETE FROM entries WHERE id=?", (r["id"],))
+                        previous = None
                 if previous:
                     self.conn.execute(
                         """
@@ -459,6 +509,18 @@ class TranslationDB:
         limit: int = 200,
         offset: int = 0,
     ) -> list[dict[str, Any]]:
+        where, params = self._entry_filter(search, status, category, pack)
+        sql = f"SELECT * FROM entries {where} ORDER BY id LIMIT ? OFFSET ?"
+        return [dict(r) for r in self.conn.execute(sql, [*params, int(limit), int(offset)])]
+
+    def count_entries(self, *, search: str = "", status: str = "") -> int:
+        where, params = self._entry_filter(search, status)
+        return int(self.conn.execute(f"SELECT COUNT(*) FROM entries {where}", params).fetchone()[0])
+
+    @staticmethod
+    def _entry_filter(
+        search: str, status: str, category: str = "", pack: str = ""
+    ) -> tuple[str, list[Any]]:
         clauses: list[str] = ["active=1"]
         params: list[Any] = []
         if status and status != "all":
@@ -476,10 +538,7 @@ class TranslationDB:
                 "(source LIKE ? OR translation LIKE ? OR label LIKE ? OR key LIKE ? OR speaker LIKE ?)"
             )
             params.extend([like, like, like, like, like])
-        where = f"WHERE {' AND '.join(clauses)}"
-        sql = f"SELECT * FROM entries {where} ORDER BY id LIMIT ? OFFSET ?"
-        params.extend([int(limit), int(offset)])
-        return [dict(r) for r in self.conn.execute(sql, params).fetchall()]
+        return f"WHERE {' AND '.join(clauses)}", params
 
     def export_file(
         self,

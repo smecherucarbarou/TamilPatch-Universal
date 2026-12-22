@@ -112,53 +112,31 @@ def run_batch(
     items = [item for item, _ in prepared]
     prompt = f"{style.system_prompt}\nStyle: {style.style_instruction}"
 
+    def run_part(part: list[dict[str, Any]]) -> list[tuple[str, list[str]]]:
+        return run_batch(
+            engine,
+            part,
+            terms,
+            style,
+            contexts=contexts,
+            validation_profile=validation_profile,
+            script_mode=script_mode,
+        )
+
     try:
         estimates = sum(max(64, int(len(r["source"]) * 0.75) + 48) for r in rows)
         values = engine.generate(prompt, items, min(2048, estimates))
-    except (ValueError, KeyError) as exc:
-        if len(rows) == 1:
-            return [("", [f"Invalid model response: {exc}"])]
-        pivot = len(rows) // 2
-        return run_batch(
-            engine,
-            rows[:pivot],
-            terms,
-            style,
-            contexts=contexts,
-            validation_profile=validation_profile,
-            script_mode=script_mode,
-        ) + run_batch(
-            engine,
-            rows[pivot:],
-            terms,
-            style,
-            contexts=contexts,
-            validation_profile=validation_profile,
-            script_mode=script_mode,
-        )
-    except HTTPError as exc:
-        if exc.code != 400:
+    except (ValueError, KeyError, TimeoutError, HTTPError) as exc:
+        if isinstance(exc, HTTPError) and exc.code != 400:
             raise
-        if len(rows) == 1:
+        if len(rows) > 1:  # Retry in smaller pieces so one bad or slow row cannot stop the job.
+            pivot = len(rows) // 2
+            return run_part(rows[:pivot]) + run_part(rows[pivot:])
+        if isinstance(exc, HTTPError):
             return [("", ["Model rejected row (possibly exceeds context window)"])]
-        pivot = len(rows) // 2
-        return run_batch(
-            engine,
-            rows[:pivot],
-            terms,
-            style,
-            contexts=contexts,
-            validation_profile=validation_profile,
-            script_mode=script_mode,
-        ) + run_batch(
-            engine,
-            rows[pivot:],
-            terms,
-            style,
-            contexts=contexts,
-            validation_profile=validation_profile,
-            script_mode=script_mode,
-        )
+        if isinstance(exc, TimeoutError):
+            return [("", ["The model took too long to answer"])]
+        return [("", [f"Invalid model response: {exc}"])]
 
     outputs: list[tuple[str, list[str]]] = []
     for row, value, (_, protected) in zip(rows, values, prepared, strict=True):
@@ -186,17 +164,7 @@ def run_batch(
             outputs.append((result, errors))
         except ValueError as exc:
             if protected and len(rows) > 1:
-                outputs.extend(
-                    run_batch(
-                        engine,
-                        [row],
-                        terms,
-                        style,
-                        contexts=contexts,
-                        validation_profile=validation_profile,
-                        script_mode=script_mode,
-                    )
-                )
+                outputs.extend(run_part([row]))
             else:
                 outputs.append(("", [str(exc)]))
     return outputs

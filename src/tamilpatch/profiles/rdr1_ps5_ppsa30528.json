@@ -4,14 +4,14 @@
   "engine": "rage",
   "status": "verified",
   "version_hint": "PPSA30528 v01.002.000",
-  "summary": "Verified PS5 Tanglish and Native Tamil localization for Red Dead Redemption (PPSA30528 v01.002.000) with stock font support and verified RPF6 archive rebuild.",
-  "supported_scripts": ["tanglish", "native_tamil"],
+  "summary": "Verified PS5 Tanglish localization for Red Dead Redemption (PPSA30528 v01.002.000) with stock font support and verified RPF6 archive rebuild.",
+  "supported_scripts": ["tanglish"],
   "platforms": {
     "ps5": {
       "status": "verified",
       "archive_write_supported": true,
       "loose_file_override_supported": false,
-      "font_injection_supported": true,
+      "font_injection_supported": false,
       "notes": "Verified on PPSA30528 v01.002.000 (40,508 entries integrated, zero capacity overflow)."
     },
     "pc": {

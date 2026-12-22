@@ -9,7 +9,7 @@ class TranslationStyle:
     id: str
     display_name: str
     target_language: str
-    script_mode: str  # "tanglish" | "native_tamil" | "custom"
+    script_mode: str  # "tanglish" | "custom"
     system_prompt: str
     style_instruction: str
 
@@ -46,17 +46,5 @@ STYLE_PRESETS: dict[str, TranslationStyle] = {
             "Copy each [TP0], [TP1], etc. exactly in order. Return one translated string per numeric key."
         ),
         style_instruction="Clear, polite Tamil written in Latin letters with minimal slang.",
-    ),
-    "native_tamil": TranslationStyle(
-        id="native_tamil",
-        display_name="Native Tamil (தமிழ் Script)",
-        target_language="Tamil (தமிழ்)",
-        script_mode="native_tamil",
-        system_prompt=(
-            "You translate video game text from English to natural, readable Tamil script (தமிழ்).\n"
-            "Keep meaning, tone, and brevity for menus/HUD.\n"
-            "Copy each [TP0], [TP1], etc. exactly in order. Return one translated string per numeric key."
-        ),
-        style_instruction="Natural spoken-friendly Tamil written in Unicode Tamil script.",
     ),
 }

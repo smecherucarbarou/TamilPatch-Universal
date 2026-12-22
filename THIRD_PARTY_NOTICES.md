@@ -4,7 +4,6 @@ TamilPatch Universal is licensed under the MIT License for all first-party code.
 
 TamilPatch Universal does **not** bundle, distribute, or circumvent:
 - Commercial game assets, archives, executables, or decryption keys.
-- Proprietary system fonts (such as Windows `Nirmala.ttc`).
 - Multi-gigabyte AI model weights.
 - Third-party tools that lack redistribution permission (such as `Magic-RDR`).
 
@@ -23,11 +22,6 @@ Users supply their own authorized game files and local third-party tools where r
 ### Python Runtime Libraries
 - **mmh3** — CC0-1.0 / MIT
 - **chardet** — LGPL-2.1 (encoding detection utility)
-- **Pillow** — MIT-CMU
-- **fontTools** — MIT
-- **freetype-py** — BSD-3-Clause
-- **uharfbuzz** — Apache-2.0
-- **NumPy** — BSD-3-Clause
 - **zstandard** (optional on Python < 3.14) — BSD-3-Clause
 
 ---
@@ -52,7 +46,3 @@ Downloaded directly from upstream repositories **only** after explicit user cons
 - **Magic-RDR v1.3.10** (`https://github.com/Foxxyyy/Magic-RDR`)
   - **License:** All Rights Reserved (no license file in upstream repository).
   - **Policy:** Never bundled, copied, or auto-downloaded. Users who build RDR1 PS5 archives supply their own local copy via the Dependency Preflight dialog (`Locate File...`), verified by SHA-256.
-- **Noto Sans Tamil** (`https://fonts.google.com/noto/specimen/Noto+Sans+Tamil`)
-  - **License:** SIL Open Font License 1.1 (OFL-1.1). Optional for Native Tamil builds.
-- **Windows `Nirmala.ttc`**
-  - **License:** Microsoft Proprietary. Never redistributed; read locally from Windows Fonts only if present on the user's machine.

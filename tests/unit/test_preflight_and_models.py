@@ -79,7 +79,7 @@ def test_preflight_blocks_unauthorized_or_unconsented_downloads(tmp_path: Path) 
     open_spec = DependencySpec(
         id="open_font",
         display_name="Open Font",
-        tier="native_font",
+        tier="optional",
         reason_plain_english="Open font",
         license_name="OFL-1.1",
         redistribution_allowed=True,

@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from pathlib import Path
+import struct
 
 import pytest
 
@@ -52,6 +53,14 @@ def _create_re3_fixture_dir(root: Path) -> Path:
     ui_dir.mkdir(parents=True, exist_ok=True)
     (ui_dir / "items.msg.20").write_bytes(msg20)
     return root
+
+
+def _as_stock(pak: Path) -> None:
+    """Give synthetic archives the per-entry checksums that real game archives have."""
+    data = bytearray(pak.read_bytes())
+    for n in range(struct.unpack_from("<I", data, 8)[0]):
+        struct.pack_into("<Q", data, 16 + n * 48 + 40, 1)
+    pak.write_bytes(data)
 
 
 def test_re_engine_detect_import_lossless_and_semantic_roundtrip(tmp_path: Path) -> None:
@@ -167,6 +176,7 @@ def test_re_engine_kpka_v4_pak_discovery_and_additive_patch_build(tmp_path: Path
     # Create synthetic base pak + patch_001.pak
     write_kpka_v4_patch_pak(game_dir / "re_chunk_000.pak", [(0x11111111, 0xAAAAAAAA, msg_v17)])
     write_kpka_v4_patch_pak(game_dir / "re_chunk_000.pak.patch_001.pak", [(0x22222222, 0x55555555, msg_nextgen)])
+    _as_stock(game_dir / "re_chunk_000.pak.patch_001.pak")
 
     profile = load_profile("re3_remake")
     preflight = PreflightEngine(app_dir=tmp_path / "app", config_dir=tmp_path / "cfg")
@@ -237,6 +247,7 @@ def test_re_engine_classification_precedence_and_source_native_unicode(tmp_path:
     msg_ng = build_synthetic_msg(version=0x04030111, entries=[{"guid": shared_guid, "name": "c01_pl2000_0001", "langs": {1: "Updated text"}}])
     write_kpka_v4_patch_pak(game_dir / "re_chunk_000.pak", [(0x10000001, 0x10000000, msg17)])
     write_kpka_v4_patch_pak(game_dir / "re_chunk_000.pak.patch_001.pak", [(0x20000001, 0x20000000, msg_ng)])
+    _as_stock(game_dir / "re_chunk_000.pak.patch_001.pak")
 
     profile = load_profile("re3_remake")
     adapter = REEngineAdapter(profile)

@@ -11,7 +11,6 @@ from tamilpatch.dependencies.specs import (
     DOTNET_CSC_SPEC,
     MAGIC_RDR_SHA256,
     MAGIC_RDR_SPEC,
-    NOTO_SANS_TAMIL_SPEC,
 )
 
 __all__ = [
@@ -20,7 +19,6 @@ __all__ = [
     "DependencyStatus",
     "MAGIC_RDR_SHA256",
     "MAGIC_RDR_SPEC",
-    "NOTO_SANS_TAMIL_SPEC",
     "PreflightEngine",
     "PreflightReport",
 ]

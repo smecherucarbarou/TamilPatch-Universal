@@ -17,7 +17,7 @@ from tamilpatch.core.adapter_api import (
     VerificationReport,
 )
 from tamilpatch.core.db import READY_STATES, TranslationDB
-from tamilpatch.core.portability import DiagnosticsLogger, display_path, win_path
+from tamilpatch.core.portability import DiagnosticsLogger, display_path, safe_rmtree, win_path
 from tamilpatch.dependencies.preflight import PreflightEngine, PreflightReport
 
 
@@ -104,14 +104,10 @@ class UniversalPipeline:
         options: dict[str, Any] | None = None,
     ) -> BuildRunResult:
         """Build and verify a patch. Always runs Tier-1 preflight BEFORE touching any resources."""
-        tier: DependencyTier = "native_font" if script_mode == "native_tamil" else "build_existing"
         if progress_cb:
             progress_cb("preflight", "Checking required build dependencies...", 2.0)
 
-        # Always check build_existing dependencies first; add native_font only when needed.
-        specs = list(self.adapter.required_dependencies("build_existing"))
-        if tier == "native_font":
-            specs.extend(self.adapter.required_dependencies("native_font"))
+        specs = self.adapter.required_dependencies("build_existing")
         preflight_report = self.preflight.check_all(specs)
         if not preflight_report.ok:
             if self.logger:
@@ -157,14 +153,20 @@ class UniversalPipeline:
                 )
             )
 
-        artifact = self.adapter.serialize_and_package(
-            translated_entries,
-            resources,
-            output_dir,
-            game_dir=game_dir,
-            progress_cb=progress_cb,
-            options=options,
-        )
+        try:
+            artifact = self.adapter.serialize_and_package(
+                translated_entries,
+                resources,
+                output_dir,
+                game_dir=game_dir,
+                progress_cb=progress_cb,
+                options={"script_mode": script_mode, **(options or {})},
+            )
+        except Exception:
+            # output_dir did not exist above, so a marked folder is this failed build's own leftover.
+            if win_path(output_dir / ".building").is_file():
+                safe_rmtree(output_dir)
+            raise
         verification = self.adapter.verify_output(artifact, resources)
         if self.logger:
             self.logger.log(

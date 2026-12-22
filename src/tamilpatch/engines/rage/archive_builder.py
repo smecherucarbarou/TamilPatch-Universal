@@ -176,6 +176,12 @@ def patch_strings(
     }
 
 
+def _require_success(proc: subprocess.CompletedProcess[bytes], tool: str) -> None:
+    if proc.returncode:
+        output = (proc.stdout + proc.stderr).decode(errors="replace").strip()
+        raise RuntimeError(f"{tool} failed (exit code {proc.returncode}): {output[-600:] or 'no output'}")
+
+
 def build_archives(
     build_dir: Path,
     game_dir: Path,
@@ -214,7 +220,7 @@ def build_archives(
             shutil.copy2(win_path(cs_src), cs_copy)
             cs_arg = cs_copy
 
-        subprocess.run(
+        csc = subprocess.run(
             [
                 str(csc_exe),
                 "/nologo",
@@ -225,10 +231,10 @@ def build_archives(
                 str(cs_arg),
             ],
             cwd=str(work_dir),
-            check=True,
             creationflags=no_window,
             capture_output=True,
         )
+        _require_success(csc, "C# compiler")
 
         for rpf_name, pairs in archive_pairs.items():
             src = (rpf_base / rpf_name).resolve()
@@ -264,7 +270,7 @@ def build_archives(
                 creationflags=no_window,
             )
             safe_write_bytes(build_dir / (rpf_name + ".log"), proc.stdout + proc.stderr, overwrite=True)
-            proc.check_returncode()
+            _require_success(proc, f"Magic-RDR ({rpf_name})")
 
             dst_final = build_dir / rpf_name
             if use_temp:

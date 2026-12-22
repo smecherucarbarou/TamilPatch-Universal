@@ -114,6 +114,7 @@ def enable_high_dpi() -> None:
 
 
 def apply_ttk_theme(root: tk.Tk, palette: ThemePalette) -> ttk.Style:
+    scale = max(root.winfo_fpixels("1i") / 96.0, 1.0)
     style = ttk.Style(root)
     try:
         style.theme_use("clam")
@@ -136,7 +137,11 @@ def apply_ttk_theme(root: tk.Tk, palette: ThemePalette) -> ttk.Style:
         padding=(14, 8),
         font=("Segoe UI", 10, "bold"),
     )
-    style.map("Accent.TButton", background=[("active", palette.accent_hover), ("disabled", palette.border)])
+    style.map(
+        "Accent.TButton",
+        background=[("disabled", palette.border), ("active", palette.accent_hover)],
+        foreground=[("disabled", palette.fg_muted)],
+    )
 
     style.configure(
         "Secondary.TButton",
@@ -147,7 +152,14 @@ def apply_ttk_theme(root: tk.Tk, palette: ThemePalette) -> ttk.Style:
         padding=(12, 7),
         font=("Segoe UI", 9),
     )
-    style.map("Secondary.TButton", background=[("active", palette.bg_card_hover)])
+    style.map(
+        "Secondary.TButton",
+        background=[("disabled", palette.bg_canvas), ("active", palette.bg_card_hover)],
+        foreground=[("disabled", palette.fg_muted)],
+    )
+    style.configure("TCombobox", foreground=palette.fg_primary, arrowcolor=palette.fg_primary)
+    style.map("TCombobox", fieldbackground=[("readonly", palette.bg_input)], foreground=[("readonly", palette.fg_primary)])
+    style.configure("TScrollbar", background=palette.border, troughcolor=palette.bg_canvas, arrowcolor=palette.fg_muted)
 
     style.configure(
         "Horizontal.TProgressbar",
@@ -160,7 +172,7 @@ def apply_ttk_theme(root: tk.Tk, palette: ThemePalette) -> ttk.Style:
         background=palette.bg_card,
         foreground=palette.fg_primary,
         fieldbackground=palette.bg_card,
-        rowheight=26,
+        rowheight=int(26 * scale),
         font=("Segoe UI", 9),
     )
     style.configure(

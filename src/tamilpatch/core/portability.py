@@ -105,6 +105,13 @@ def sha256_bytes(data: bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
+def default_app_dir() -> Path:
+    """Folder of the packaged .exe, or the working directory when running from source."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve().parent
+    return Path.cwd()
+
+
 def default_user_config_dir(app_dir: Path | None = None) -> Path:
     """Return portable config directory if portable marker exists, else %LOCALAPPDATA%/TamilPatchUniversal."""
     if app_dir is not None:
@@ -173,8 +180,27 @@ def restore_backup(backup_dir: Path, target_override_dir: Path | None = None) ->
     return restored
 
 
+def _discard_wal(db: Path) -> None:
+    """Fold a leftover -wal into db so SQLite cannot replay it over the file that replaces db."""
+    if not win_path(db).is_file():
+        return
+    try:
+        with closing(sqlite3.connect(str(win_path(db)), timeout=5.0)) as conn:
+            conn.execute("PRAGMA journal_mode=DELETE").fetchall()
+    except sqlite3.OperationalError as exc:
+        raise PermissionError(
+            "The current catalog is in use. Close the Advanced Editor and try again."
+        ) from exc
+    except sqlite3.DatabaseError:
+        pass  # Not a readable database; it is about to be replaced anyway.
+    for suffix in ("-wal", "-shm"):
+        win_path(db.with_name(db.name + suffix)).unlink(missing_ok=True)
+
+
 def backup_sqlite_db(src_db: Path, dst_db: Path) -> Path:
     """Safely hot-copy a SQLite database using SQLite's online backup API + atomic replace."""
+    if win_path(src_db) == win_path(dst_db):
+        return dst_db
     safe_mkdir(dst_db.parent)
     tmp = dst_db.parent / f".backup-{uuid.uuid4().hex[:8]}.sqlite"
     try:
@@ -182,7 +208,13 @@ def backup_sqlite_db(src_db: Path, dst_db: Path) -> Path:
             with closing(sqlite3.connect(str(win_path(tmp)), timeout=15.0)) as dst_conn:
                 src_conn.backup(dst_conn)
                 dst_conn.commit()
-        os.replace(win_path(tmp), win_path(dst_db))
+        _discard_wal(dst_db)
+        try:
+            os.replace(win_path(tmp), win_path(dst_db))
+        except PermissionError as exc:
+            raise PermissionError(
+                "The current catalog is still open. Close the Advanced Editor and try again."
+            ) from exc
         return dst_db
     except Exception:
         try:

@@ -106,18 +106,43 @@ def read_pak_entry_bytes(entry: PakEntry) -> bytes:
     raise ValueError(f"Unsupported PAK compression mode: {comp}")
 
 
-def scan_pak_msg_entries(game_dir: Path) -> tuple[int, dict[str, tuple[PakEntry, int]]]:
-    """Scan KPKA v4 .pak chain and return (fingerprint, {hash_key: (PakEntry, msg_version)}) for all GMSG files."""
+def is_generated_patch(pak_path: Path, entries: list[PakEntry]) -> bool:
+    """True for patches written by write_kpka_v4_patch_pak: packed, uncompressed, no checksums, only GMSG."""
+    if not entries or not PATCH_RE.match(pak_path.name):
+        return False
+    cursor = 16 + len(entries) * 48
+    with win_path(pak_path).open("rb") as f:
+        for e in entries:
+            if e.flags or e.checksum or e.offset != cursor or e.compressed_size != e.decompressed_size:
+                return False
+            f.seek(e.offset + 4)
+            if f.read(4) != b"GMSG":
+                return False
+            cursor += e.compressed_size
+    return True
+
+
+def scan_pak_msg_entries(
+    game_dir: Path,
+) -> tuple[int, dict[str, tuple[PakEntry, int]], list[str]]:
+    """Scan KPKA v4 .pak chain and return (fingerprint, {hash_key: (PakEntry, msg_version)}, ignored patches).
+
+    Installed TamilPatch patches are ignored so their translations are never read as original text.
+    """
     chain = list_pak_chain(game_dir)
     if not chain:
-        return 0, {}
+        return 0, {}, []
 
     latest: dict[tuple[int, int], PakEntry] = {}
     base_fp = 0
+    ignored: list[str] = []
     for idx, pak_path in enumerate(chain):
         fp, entries = read_pak_toc(pak_path)
         if idx == 0:
             base_fp = fp
+        elif is_generated_patch(pak_path, entries):
+            ignored.append(pak_path.name)
+            continue
         for e in entries:
             latest[(e.hash_lower, e.hash_upper)] = e
 
@@ -154,7 +179,7 @@ def scan_pak_msg_entries(game_dir: Path) -> tuple[int, dict[str, tuple[PakEntry,
                     ver = struct.unpack_from("<I", head, 0)[0]
                     found[e.hash_key] = (e, ver)
 
-    return base_fp, found
+    return base_fp, found, ignored
 
 
 def write_kpka_v4_patch_pak(

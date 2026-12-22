@@ -12,6 +12,7 @@ from urllib.request import Request, urlopen
 
 from tamilpatch.core.adapter_api import DependencySpec
 from tamilpatch.core.portability import (
+    default_app_dir,
     default_user_config_dir,
     display_path,
     safe_mkdir,
@@ -64,7 +65,7 @@ class PreflightEngine:
         app_dir: Path | None = None,
         config_dir: Path | None = None,
     ) -> None:
-        self.app_dir = Path(app_dir) if app_dir else Path.cwd()
+        self.app_dir = Path(app_dir) if app_dir else default_app_dir()
         self.config_dir = Path(config_dir) if config_dir else default_user_config_dir(self.app_dir)
         self.config_file = self.config_dir / "dependencies.json"
         self.tools_dir = self.app_dir / "tools"

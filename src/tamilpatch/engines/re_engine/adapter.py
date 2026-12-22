@@ -20,6 +20,7 @@ from tamilpatch.core.adapter_api import (
     ScriptMode,
     TranslatedEntry,
     VerificationReport,
+    describe_nothing_to_build,
 )
 from tamilpatch.core.portability import (
     display_path,
@@ -273,7 +274,7 @@ class REEngineAdapter(GameAdapter):
 
         paks = list_pak_chain(root)
         if paks:
-            fp, msg_map = scan_pak_msg_entries(root)
+            fp, msg_map, ignored = scan_pak_msg_entries(root)
             if not msg_map:
                 raise ValueError(f"No GMSG localization resources found inside PAK archives in {display_path(root)}.")
             signatures = {}
@@ -301,6 +302,7 @@ class REEngineAdapter(GameAdapter):
                     "engine": "re_engine",
                     "source_mode": "pak",
                     "fingerprint": fp,
+                    "ignored_patches": ignored,
                     "next_patch_pak": next_patch_pak_name(root),
                     "pak_entries": pak_entries_meta,
                 },
@@ -420,6 +422,8 @@ class REEngineAdapter(GameAdapter):
         output_dir = Path(output_dir).resolve()
         if win_path(output_dir).exists():
             raise FileExistsError(f"Output directory already exists: {display_path(output_dir)}")
+        if output_dir.is_relative_to(resources.root_dir.resolve()):
+            raise ValueError("Choose an output folder outside the game folder.")
 
         def notify(stage: str, msg: str, pct: float) -> None:
             if progress_cb:
@@ -447,6 +451,9 @@ class REEngineAdapter(GameAdapter):
                 mirror_res = mirror_id.split("::", 1)[0]
                 if mirror_res in resources.signatures and mirror_id not in by_resource[mirror_res]:
                     by_resource[mirror_res][mirror_id] = te
+
+        if not by_resource and not include_unchanged:
+            raise ValueError(describe_nothing_to_build(rejected))
 
         safe_mkdir(output_dir)
         marker = win_path(output_dir / ".building")

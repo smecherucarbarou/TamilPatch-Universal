@@ -16,7 +16,6 @@ DEFAULT_TOKEN_RE = re.compile(DEFAULT_TOKEN_PATTERN)
 MARKER_RE = re.compile(r"\[TP(\d+)\]")
 INTERNAL_ID_RE = re.compile(r"^[A-Za-z0-9_./:-]+$")
 HAS_ALPHA_RE = re.compile(r"[A-Za-z]")
-TAMIL_CHAR_RE = re.compile(r"[\u0B80-\u0BFF]")
 
 PUNCTUATION_MAP = str.maketrans(
     {
@@ -120,11 +119,14 @@ def restore_tokens_and_terms(
     protected: list[str],
     normalize_punctuation: bool = True,
 ) -> str:
-    """Restore [TP0], [TP1], ... markers strictly in order."""
-    found = [m.group(1) for m in MARKER_RE.finditer(translated)]
-    expected = [str(i) for i in range(len(protected))]
-    if found != expected:
-        raise ValueError("Missing, duplicated, or reordered formatting/name marker")
+    """Restore [TP0], [TP1], ... markers; each must appear exactly once.
+
+    Names may move because Tamil word order differs from English. The order of engine tokens is
+    still enforced afterwards by validate_translation().
+    """
+    found = sorted(int(m.group(1)) for m in MARKER_RE.finditer(translated))
+    if found != list(range(len(protected))):
+        raise ValueError("Missing or duplicated formatting/name marker")
     text = translated.translate(PUNCTUATION_MAP) if normalize_punctuation else translated
     return MARKER_RE.sub(lambda m: protected[int(m.group(1))], text)
 

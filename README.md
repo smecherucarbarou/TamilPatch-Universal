@@ -1,6 +1,6 @@
 # TamilPatch Universal
 
-**User-friendly, extensible multi-engine game localization platform for Tanglish, Native Tamil, and configurable languages.**
+**User-friendly, extensible multi-engine game localization platform for Tanglish and configurable languages.**
 
 TamilPatch Universal is a clean, open-source desktop application designed so anyone — with zero programming or terminal knowledge — can translate, review, build, and verify game localizations offline.
 
@@ -28,7 +28,7 @@ TamilPatch Universal **never** claims platform support without independent verif
 
 | Game | Engine | PC | PS4 | PS5 | Notes |
 |---|---|---|---|---|---|
-| **Red Dead Redemption** (`PPSA30528 v01.002.000`) | RAGE (RPF6) | Theoretical | Theoretical | **Verified** | Tanglish & Native Tamil; 40,508 entries integrated with 0 capacity overflow; requires user-supplied `MagicRDR_v1.3.10.zip`. |
+| **Red Dead Redemption** (`PPSA30528 v01.002.000`) | RAGE (RPF6) | Theoretical | Theoretical | **Verified** | Tanglish; 40,508 entries integrated with 0 capacity overflow; requires user-supplied `MagicRDR_v1.3.10.zip`. |
 | **Resident Evil 3 Remake** | RE Engine (`.msg.14` / `.msg.17` / `.msg.20` / `0x04030111`) | **Verified** | Theoretical | **Emulator-Verified (KytyPS5)** | Pure-Python MIT `REMSG_Converter` + clean-room KPKA v4 additive patch `.pak`; verified in-game on KytyPS5 emulator (`PPSA03952 v01.000.004`, **not** physical PS5 hardware verified) and PC loose-file workflows. |
 | **Resident Evil 2 Remake** | RE Engine (`.msg.12` / `.msg.20`) | Planned | Theoretical | Theoretical | Declarative profile stub — awaiting individual retail resource verification. |
 | **Resident Evil 4 Remake** | RE Engine (`.msg.22`) | Planned | Theoretical | Theoretical | Declarative profile stub — awaiting individual retail resource verification. |
